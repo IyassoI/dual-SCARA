@@ -51,7 +51,7 @@
 #define GRIPPER_PWM_CHANNEL       1
 #define WELD_TRIGGER_PIN         16      // Spot Welder Trigger Output (Opto/Relay)
 #define MAX_WELD_PULSE_MS       120      // Safety watchdog max weld pulse duration (ms)
-#define ESTOP_PIN                 4      // Optional physical E-STOP button (wired NC or NO to GND, active-LOW)
+#define ESTOP_PIN                 4      // Physical Normally-Open (NO) E-STOP push button wired to GND (INPUT_PULLUP, FALLING ISR)
 
 // Base Rotation NEMA 17 + DRV8825 (STEP/DIR/EN) + Limit Switch
 #define BASE_STEP_PIN            25
@@ -818,7 +818,7 @@ HomeAllPhase homeAllPhase = HOME_ALL_NONE;
 
 bool         armRoleWelder   = ARM_ROLE_WELDER;
 uint8_t      activeBatteryCount = DEFAULT_BATTERY_COUNT;
-bool         weldActiveHigh  = CALIB_WELD_ACTIVE_HIGH;
+volatile bool weldActiveHigh  = CALIB_WELD_ACTIVE_HIGH;
 bool         autoHomeOnBoot  = AUTO_HOME_ON_BOOT;
 bool         nvsHasSavedData = false;
 Preferences  scaraPrefs;
@@ -937,6 +937,21 @@ bool          rawEstopState          = false;
 bool          debouncedEstopState    = false;
 unsigned long lastEstopChangeMs      = 0;
 unsigned long lastEstopPollMs        = 0;
+
+volatile bool     estopIsrTriggered  = false;
+volatile uint32_t lastEstopIsrUs     = 0;
+
+void IRAM_ATTR onHardwareEstopISR() {
+    if (digitalRead(ESTOP_PIN) != LOW) return;
+    uint32_t nowUs = micros();
+    if ((uint32_t)(nowUs - lastEstopIsrUs) < 50000UL) return; // 50 ms contact-bounce filter
+    lastEstopIsrUs = nowUs;
+    // Immediate hardware cutoff in ISR (zero loop latency)
+    digitalWrite(WELD_TRIGGER_PIN, weldActiveHigh ? LOW : HIGH);
+    digitalWrite(BASE_EN_PIN, STEPPER_EN_ACTIVE_LOW ? HIGH : LOW);
+    digitalWrite(Z_EN_PIN, STEPPER_EN_ACTIVE_LOW ? HIGH : LOW);
+    estopIsrTriggered = true;
+}
 
 bool          softwareEstopLatched   = false;
 bool          canResumeSequence      = false;
@@ -1100,8 +1115,17 @@ void processEspNowMailbox() {
     }
 }
 
-// Physical Hardware E-STOP Pin Debouncer (GPIO 4, Active-LOW)
+// Physical Hardware E-STOP Pin Interrupt & Debouncer (GPIO 4, Normally-Open to GND)
 void updateHardwareEStop() {
+    if (estopIsrTriggered) {
+        estopIsrTriggered = false;
+        rawEstopState = (digitalRead(ESTOP_PIN) == LOW);
+        debouncedEstopState = rawEstopState;
+        lastEstopChangeMs = millis();
+        Serial.println(F("[ALERT] PHYSICAL E-STOP INTERRUPT TRIGGERED (GPIO 4)!"));
+        emergencyStop(true);
+        return;
+    }
     unsigned long nowMs = millis();
     if ((nowMs - lastEstopPollMs) < 2UL) return;
     lastEstopPollMs = nowMs;
@@ -1114,10 +1138,14 @@ void updateHardwareEStop() {
         if (raw != debouncedEstopState) {
             debouncedEstopState = raw;
             if (debouncedEstopState) {
-                Serial.println(F("[ALERT] PHYSICAL E-STOP BUTTON PRESSED!"));
-                emergencyStop(true);
+                if (!softwareEstopLatched) {
+                    Serial.println(F("[ALERT] PHYSICAL E-STOP BUTTON PRESSED!"));
+                    emergencyStop(true);
+                } else {
+                    sendTelemetry(true);
+                }
             } else {
-                Serial.println(F("[INFO] Physical E-STOP released. Re-home before running."));
+                Serial.println(F("[INFO] Physical E-STOP released (latched). Use RESUME or HOME to continue."));
                 sendTelemetry(true);
             }
         }
@@ -1745,7 +1773,7 @@ void printDiagReport() {
                   ELBOW_PIN, elbowServo.isInverted(), elbowServo.getMinPulseUs(), elbowServo.getMaxPulseUs(), elbowServo.getOffsetDeg());
     Serial.printf("Tool  Servo  : GPIO=%d | Inv=%d | Range=%u..%uus | Offset=%.1fdeg\n",
                   GRIPPER_PIN, gripperServo.isInverted(), gripperServo.getMinPulseUs(), gripperServo.getMaxPulseUs(), gripperServo.getOffsetDeg());
-    Serial.printf("Welder Pin   : GPIO=%d (%s) | E-STOP GPIO=%d (%s)\n",
+    Serial.printf("Welder Pin   : GPIO=%d (%s) | E-STOP GPIO=%d (NO-to-GND ISR: %s)\n",
                   WELD_TRIGGER_PIN, weldActiveHigh ? "ACTIVE-HIGH" : "ACTIVE-LOW",
                   ESTOP_PIN, debouncedEstopState ? "PRESSED!" : "OK");
     Serial.printf("AutoHomeBoot : %s | NVS: %s | ESP-NOW: %s | Peer: %s (step=%u/%u)\n",
@@ -2208,6 +2236,9 @@ void setup() {
     gripperServo.setSpeed(SERVO_DEFAULT_SPEED_DEG_S);
 
     loadConfigAndSequenceFromNvs();
+    estopIsrTriggered = false;
+    lastEstopIsrUs = micros();
+    attachInterrupt(digitalPinToInterrupt(ESTOP_PIN), onHardwareEstopISR, FALLING);
     initEspNow();
     printHelp();
 
@@ -2255,7 +2286,7 @@ void loop() {
     bool wasEstopSw    = softwareEstopLatched;
     bool wasCanResume  = canResumeSequence;
 
-    if (!debouncedEstopState && !softwareEstopLatched) {
+    if (!debouncedEstopState && !softwareEstopLatched && !estopIsrTriggered) {
         baseStepper.update();
         zStepper.update();
         elbowServo.update();
