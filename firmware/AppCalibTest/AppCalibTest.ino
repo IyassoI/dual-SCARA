@@ -860,7 +860,8 @@ enum SyncMsgType : uint8_t {
     SYNC_MSG_STEP_REACHED = 1,
     SYNC_MSG_HANDOFF_GO   = 2,
     SYNC_MSG_CYCLE_START  = 3,
-    SYNC_MSG_ESTOP        = 4
+    SYNC_MSG_ESTOP        = 4,
+    SYNC_MSG_RESUME       = 5
 };
 
 struct __attribute__((packed)) ScaraSyncPacket {
@@ -895,6 +896,7 @@ static volatile uint8_t espNowRxTail = 0;
 
 // Forward declarations
 void emergencyStop(bool broadcastToPeer = true);
+void resumeFromEstop(bool broadcastToPeer = true);
 void loadPresetSequence(uint8_t batteryCount, bool isWelder);
 void startSequencePlayback(int loops = 1);
 void sendTelemetry(bool force = false);
@@ -931,12 +933,33 @@ enum StepPhase { PHASE_IDLE, PHASE_MOVING, PHASE_DWELL, PHASE_WAIT_SYNC };
 StepPhase     stepPhase = PHASE_IDLE;
 unsigned long stepPhaseStartTime = 0;
 
+bool          rawEstopState          = false;
+bool          debouncedEstopState    = false;
+unsigned long lastEstopChangeMs      = 0;
+unsigned long lastEstopPollMs        = 0;
+
+bool          softwareEstopLatched   = false;
+bool          canResumeSequence      = false;
+int           resumeStepIndex        = -1;
+StepPhase     resumeStepPhase        = PHASE_IDLE;
+int           resumeLoopsRemaining   = 1;
+bool          resumePeerHandoffReady = false;
+
+void clearResumeCheckpoint() {
+    canResumeSequence      = false;
+    resumeStepIndex        = -1;
+    resumeStepPhase        = PHASE_IDLE;
+    resumeLoopsRemaining   = 1;
+    resumePeerHandoffReady = false;
+}
+
 enum DockPhase { DOCK_IDLE = 0, DOCK_LIFT_Z, DOCK_RETRACT_AWAY };
 DockPhase dockPhase = DOCK_IDLE;
 bool      dockAfterHomeAll = false;
 bool      bootHomingDone = false;
 
 uint8_t getCurrentArmStateCode() {
+    if (debouncedEstopState || softwareEstopLatched) return 5;
     if (homeAllPhase != HOME_ALL_NONE || baseStepper.isHoming() || zStepper.isHoming()) return 1;
     if (dockPhase != DOCK_IDLE) return 4;
     if (isSequenceRunning) return (stepPhase == PHASE_WAIT_SYNC) ? 3 : 2;
@@ -1064,6 +1087,9 @@ void processEspNowMailbox() {
         } else if (pkt.msgType == SYNC_MSG_ESTOP) {
             Serial.println(F("[SYNC] RX E-STOP FROM PEER! Halting local hardware!"));
             emergencyStop(false);
+        } else if (pkt.msgType == SYNC_MSG_RESUME) {
+            Serial.println(F("[SYNC] RX RESUME FROM PEER! Resuming local arm..."));
+            resumeFromEstop(false);
         }
     }
 
@@ -1075,11 +1101,6 @@ void processEspNowMailbox() {
 }
 
 // Physical Hardware E-STOP Pin Debouncer (GPIO 4, Active-LOW)
-bool          rawEstopState       = false;
-bool          debouncedEstopState = false;
-unsigned long lastEstopChangeMs   = 0;
-unsigned long lastEstopPollMs     = 0;
-
 void updateHardwareEStop() {
     unsigned long nowMs = millis();
     if ((nowMs - lastEstopPollMs) < 2UL) return;
@@ -1333,10 +1354,16 @@ void factoryResetNvs() {
 }
 
 void startDocking() {
+    if (debouncedEstopState) {
+        Serial.println(F("[ERROR] Cannot dock: Physical E-STOP is held ACTIVE!"));
+        return;
+    }
     if (!baseStepper.isHomed() || !zStepper.isHomed()) {
         Serial.println(F("[WARN] Cannot dock: Base and Z steppers must be HOMED first."));
         return;
     }
+    softwareEstopLatched = false;
+    clearResumeCheckpoint();
     dockPhase = DOCK_LIFT_Z;
     zStepper.moveTo(Z_MAX_MM);
     Serial.println(F("[DOCK] Stage 1: Lifting Z to safe top clearance (240.0 mm)..."));
@@ -1370,6 +1397,12 @@ void updateDocking() {
 }
 
 void startHomeAll(bool dockWhenDone = false) {
+    if (debouncedEstopState) {
+        Serial.println(F("[ERROR] Cannot home: Physical E-STOP is held ACTIVE!"));
+        return;
+    }
+    softwareEstopLatched = false;
+    clearResumeCheckpoint();
     dockPhase = DOCK_IDLE;
     dockAfterHomeAll = dockWhenDone;
     homeAllPhase = HOME_ALL_Z;
@@ -1439,6 +1472,8 @@ void startSequencePlayback(int loops) {
         Serial.println(F("[ERROR] Cannot play sequence: Base and Z steppers must be HOMED first (run HOME or ZERO ALL)."));
         return;
     }
+    softwareEstopLatched = false;
+    clearResumeCheckpoint();
     dockPhase = DOCK_IDLE;
     dockAfterHomeAll = false;
     peerHandoffReady = false;
@@ -1452,6 +1487,7 @@ void stopSequencePlayback() {
     currentStepIndex = -1;
     stepPhase = PHASE_IDLE;
     peerHandoffReady = false;
+    clearResumeCheckpoint();
     Serial.println(F("[SEQ] Playback halted."));
     sendTelemetry();
 }
@@ -1537,6 +1573,14 @@ void updateSequencer() {
 }
 
 void emergencyStop(bool broadcastToPeer) {
+    if (isSequenceRunning && currentStepIndex >= 0 && currentStepIndex < sequenceCount) {
+        canResumeSequence      = true;
+        resumeStepIndex        = currentStepIndex;
+        resumeStepPhase        = stepPhase;
+        resumeLoopsRemaining   = sequenceLoopsRemaining;
+        resumePeerHandoffReady = peerHandoffReady;
+    }
+    softwareEstopLatched = true;
     writeWeldPin(false);
     weldActive = false;
     homeAllPhase = HOME_ALL_NONE;
@@ -1553,8 +1597,55 @@ void emergencyStop(bool broadcastToPeer) {
     if (broadcastToPeer && espNowReady) {
         espNowSendPacket(SYNC_MSG_ESTOP, 0, sequenceCount, 0, 3);
     }
-    Serial.println(F("[ALERT] EMERGENCY STOP ACTIVATED. Stepper coils disabled & welder killed."));
-    sendTelemetry();
+    if (canResumeSequence) {
+        Serial.printf("[ALERT] EMERGENCY STOP ACTIVATED at Step %d/%d. Use RESUME to continue.\n",
+                      resumeStepIndex + 1, sequenceCount);
+    } else {
+        Serial.println(F("[ALERT] EMERGENCY STOP ACTIVATED. Stepper coils disabled & welder killed."));
+    }
+    sendTelemetry(true);
+}
+
+void resumeFromEstop(bool broadcastToPeer) {
+    if (debouncedEstopState) {
+        Serial.println(F("[ERROR] Cannot RESUME: Physical E-STOP button (GPIO 4) is still pressed!"));
+        sendTelemetry(true);
+        return;
+    }
+    softwareEstopLatched = false;
+    if (broadcastToPeer && espNowReady) {
+        espNowSendPacket(SYNC_MSG_RESUME, (uint8_t)(canResumeSequence ? (resumeStepIndex + 1) : 0), sequenceCount, 0, 3);
+    }
+    if (canResumeSequence && resumeStepIndex >= 0 && resumeStepIndex < sequenceCount) {
+        if (!baseStepper.isHomed() || !zStepper.isHomed()) {
+            Serial.println(F("[ERROR] Cannot resume: motors unhomed (run HOME or ZERO ALL first)."));
+            sendTelemetry(true);
+            return;
+        }
+        int targetIdx = resumeStepIndex;
+        StepPhase targetPhase = resumeStepPhase;
+        dockPhase = DOCK_IDLE;
+        dockAfterHomeAll = false;
+        sequenceLoopsRemaining = resumeLoopsRemaining;
+        peerHandoffReady = resumePeerHandoffReady;
+        canResumeSequence = false;
+        resumeStepIndex = -1;
+        resumeStepPhase = PHASE_IDLE;
+        isSequenceRunning = true;
+        if (targetPhase == PHASE_WAIT_SYNC) {
+            currentStepIndex = targetIdx;
+            stepPhase = PHASE_WAIT_SYNC;
+            Serial.printf("[SEQ] RESUMED at Step %d/%d (waiting for peer handoff)...\n", targetIdx + 1, sequenceCount);
+            sendTelemetry(true);
+        } else {
+            Serial.printf("[SEQ] RESUMED at Step %d/%d -> re-approaching target...\n", targetIdx + 1, sequenceCount);
+            startStep(targetIdx);
+        }
+    } else {
+        clearResumeCheckpoint();
+        Serial.println(F("[INFO] E-STOP cleared. Ready."));
+        sendTelemetry(true);
+    }
 }
 
 // ============================================================================
@@ -1572,7 +1663,7 @@ void sendTelemetry(bool force) {
         "\"z\":%.2f,\"z_target\":%.2f,\"z_steps\":%ld,\"z_steps_home\":%ld,\"z_spd\":%.1f,\"z_mov\":%s,\"z_homed\":%s,\"z_homing\":%s,\"z_lim\":%s,\"z_lim_nc\":%s,\"z_min\":%.1f,\"z_max\":%.1f,\"z_home_pos\":%.1f,\"z_spu\":%.4f,\"z_inv\":%s,"
         "\"elbow\":%.1f,\"elbow_target\":%.1f,\"elbow_spd\":%.1f,\"e_mov\":%s,\"e_inv\":%s,"
         "\"gripper\":%.1f,\"gripper_target\":%.1f,\"gripper_spd\":%.1f,\"g_mov\":%s,\"g_inv\":%s,"
-        "\"en\":%s,\"weld_active\":%s,\"weld_hi\":%s,\"auto_home\":%s,\"estop\":%s,"
+        "\"en\":%s,\"weld_active\":%s,\"weld_hi\":%s,\"auto_home\":%s,\"estop\":%s,\"estop_sw\":%s,\"can_resume\":%s,\"resume_step\":%d,"
         "\"espnow_ok\":%s,\"peer_online\":%s,\"peer_step\":%u,\"sync_wait\":%s,\"mac\":\"%s\","
         "\"role\":%d,\"batt_count\":%u,\"nvs_saved\":%s,\"docking\":%s,\"boot_homed\":%s,\"seq_run\":%s,\"seq_step\":%d,\"seq_total\":%d}\n",
         baseStepper.getCurrentUnits(),
@@ -1618,6 +1709,9 @@ void sendTelemetry(bool force) {
         weldActiveHigh ? "true" : "false",
         autoHomeOnBoot ? "true" : "false",
         debouncedEstopState ? "true" : "false",
+        softwareEstopLatched ? "true" : "false",
+        canResumeSequence ? "true" : "false",
+        canResumeSequence ? (resumeStepIndex + 1) : 0,
         espNowReady ? "true" : "false",
         isPeerOnline() ? "true" : "false",
         peerLastStep,
@@ -1689,7 +1783,7 @@ void printHelp() {
     Serial.println(F("   ESP32 4-Axis SCARA Controller (DRV8825 + Servo + ESP-NOW Sync)"));
     Serial.println(F("=================================================================="));
     Serial.println(F("Motion: B <deg> [spd] | Z <mm> [spd] | E <deg> | G <deg> | JOG B|Z <d> | JOG_RAW B|Z <d> [spd] | HOLD Z"));
-    Serial.println(F("Home/Safety: HOME | HOME B | HOME Z | DOCK | ZERO ALL | ENABLE 1|0 | STOP"));
+    Serial.println(F("Home/Safety: HOME | HOME B | HOME Z | DOCK | ZERO ALL | ENABLE 1|0 | STOP | RESUME"));
     Serial.println(F("Config: CFG BASE <spu> <max> | CFG Z <spu> <max> [min]"));
     Serial.println(F("        CFG INV <B|Z|E|G> <0|1> | CFG SERVO <E|G> <minUs> <maxUs> [off]"));
     Serial.println(F("        CFG WELD_POL <1|0> | CFG AUTOHOME <0|1> | CFG LIM_NC <B|Z> <0|1> | DIAG | WELD <ms>"));
@@ -1746,6 +1840,16 @@ void handleSerialCommand(const char* rawLine) {
         sendTelemetry();
     } else if (upper == "STOP") {
         emergencyStop(true);
+    } else if (upper == "RESUME" || upper == "DUAL_RESUME") {
+        resumeFromEstop(true);
+    } else if (upper == "CLEAR_ESTOP") {
+        if (debouncedEstopState) {
+            Serial.println(F("[ERROR] Physical E-STOP (GPIO 4) is still pressed!"));
+        } else {
+            softwareEstopLatched = false;
+            Serial.println(F("[INFO] Software E-STOP cleared."));
+        }
+        sendTelemetry(true);
     } else if (upper == "SYNC_GO") {
         peerHandoffReady = true;
         if (espNowReady) {
@@ -1794,6 +1898,8 @@ void handleSerialCommand(const char* rawLine) {
         sendTelemetry();
     } else if (upper == "ZERO ALL") {
         homeAllPhase = HOME_ALL_NONE;
+        if (!debouncedEstopState) softwareEstopLatched = false;
+        clearResumeCheckpoint();
         baseStepper.markZeroHere();
         zStepper.markZeroHere();
         sendTelemetry();
@@ -1805,6 +1911,7 @@ void handleSerialCommand(const char* rawLine) {
         Serial.printf("[STEPPER] Coils %s.\n", en ? "ENABLED" : "RELEASED");
         sendTelemetry();
     } else if (upper.startsWith("B ")) {
+        if (!debouncedEstopState) softwareEstopLatched = false;
         int spIdx = line.indexOf(' ', 2);
         float deg = (spIdx > 0) ? line.substring(2, spIdx).toFloat() : line.substring(2).toFloat();
         float spd = (spIdx > 0) ? line.substring(spIdx + 1).toFloat() : -1.0f;
@@ -1814,6 +1921,7 @@ void handleSerialCommand(const char* rawLine) {
         }
         sendTelemetry();
     } else if (upper.startsWith("Z ")) {
+        if (!debouncedEstopState) softwareEstopLatched = false;
         int spIdx = line.indexOf(' ', 2);
         float mm = (spIdx > 0) ? line.substring(2, spIdx).toFloat() : line.substring(2).toFloat();
         float spd = (spIdx > 0) ? line.substring(spIdx + 1).toFloat() : -1.0f;
@@ -1837,6 +1945,7 @@ void handleSerialCommand(const char* rawLine) {
         Serial.printf("[ACTION] Moving Gripper to %.1f deg (Speed: %.1f)\n", angle, gripperServo.getSpeed());
         sendTelemetry();
     } else if (upper.startsWith("JOG_RAW ")) {
+        if (!debouncedEstopState) softwareEstopLatched = false;
         homeAllPhase = HOME_ALL_NONE;
         dockPhase = DOCK_IDLE;
         dockAfterHomeAll = false;
@@ -1859,6 +1968,7 @@ void handleSerialCommand(const char* rawLine) {
             sendTelemetry();
         }
     } else if (upper.startsWith("JOG ")) {
+        if (!debouncedEstopState) softwareEstopLatched = false;
         char buf[96];
         line.substring(4).toCharArray(buf, sizeof(buf));
         char* axisTok = strtok(buf, " ");
@@ -2142,8 +2252,10 @@ void loop() {
     bool wasGripperMov = gripperServo.isMoving();
     bool wasWeldActive = weldActive;
     bool wasDocking    = (dockPhase != DOCK_IDLE);
+    bool wasEstopSw    = softwareEstopLatched;
+    bool wasCanResume  = canResumeSequence;
 
-    if (!debouncedEstopState) {
+    if (!debouncedEstopState && !softwareEstopLatched) {
         baseStepper.update();
         zStepper.update();
         elbowServo.update();
@@ -2170,7 +2282,9 @@ void loop() {
         (wasElbowMov   != elbowServo.isMoving())     ||
         (wasGripperMov != gripperServo.isMoving())   ||
         (wasWeldActive != weldActive)                ||
-        (wasDocking    != (dockPhase != DOCK_IDLE));
+        (wasDocking    != (dockPhase != DOCK_IDLE))  ||
+        (wasEstopSw    != softwareEstopLatched)      ||
+        (wasCanResume  != canResumeSequence);
 
     unsigned long now = millis();
     bool anyActive = baseStepper.isMoving() || zStepper.isMoving() ||
