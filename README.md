@@ -21,18 +21,18 @@ A dual-arm 4-axis hybrid SCARA robotic workstation powered by dual ESP32 control
 | [`weekly reports/`](./weekly%20reports/) | Weekly engineering progress reports and documentation |
 | [`datasheets/`](./datasheets/) | Hardware component datasheets and wiring references |
 
-## Verified Arm 1 ESP32 Pinout (`AppCalibTest`)
+## Verified Controller PCB ESP32 Pinout (`01_SCARA_Arm_PCB` / `AppCalibTest`)
 
-| Function | ESP32 GPIO | Notes |
+| Function | ESP32 GPIO | PCB Net & Notes |
 | :--- | :--- | :--- |
-| **Base Stepper (STEP / DIR / EN)** | `25` / `26` / `27` | NEMA 17 + DRV8825 (`1/16` microstepping) |
-| **Base Limit Switch** | `21` | `INPUT_PULLUP` (configurable NO/NC) |
-| **Z-Axis Stepper (STEP / DIR / EN)** | `33` / `32` / `14` | NEMA 17 + DRV8825 lead screw |
-| **Z-Axis Top Limit Switch** | `22` | `INPUT_PULLUP` (configurable NO/NC) |
-| **Elbow Servo** | `18` | 180° positional servo (LEDC Ch 0) |
-| **Gripper / Compliance Servo** | `19` | 180° positional servo (LEDC Ch 1) |
-| **Spot Welder Trigger** | `16` | Opto / MOSFET / Relay output |
-| **Hardware E-STOP** | `4` | Active-LOW (`INPUT_PULLUP` to GND) |
+| **Base Stepper (STEP / DIR / EN)** | `26` / `25` / `27` | `STP1` / `DIR1` / `EN1` → `U_DRV1` (NEMA 17 + DRV8825) |
+| **Base Limit Switch** | `16` | `LIM_B_F` via 10k/100nF RC filter → `J_LIM_BASE` (NO/NC configurable) |
+| **Z-Axis Stepper (STEP / DIR / EN)** | `33` / `32` / `14` | `STP2` / `DIR2` / `EN2_B` → `U_DRV2` (NEMA 17 + DRV8825 lead screw) |
+| **Z-Axis Top Limit Switch** | `17` | `LIM_Z_F` via 10k/100nF RC filter → `J_LIM_Z` (NO/NC configurable) |
+| **Elbow Servo** | `18` | `PWM_SRV1` → `J_SRV1` (180° positional servo, LEDC Ch 0) |
+| **Gripper / Compliance Servo** | `19` | `PWM_SRV2` → `J_SRV2` (180° positional servo, LEDC Ch 1) |
+| **Aux Spot Welder Trigger** | `23` | Spare GPIO (NC on Arm PCB; Power/E-STOP PCB uses mechanical `J_PROBE` switch) |
+| **Hardware E-STOP** | `34` | `ESTOP_F3` (NO-to-GND `FALLING` ISR, external 10k pull-up + RC filter) |
 
 > **Dual-Arm Setup:** Set `ARM_ROLE_WELDER` (`ROLE 1` on Arm 1 Gripper, `ROLE 2` on Arm 2 Welder) via firmware or Web Serial (`ROLE 2` + `SEQ_SAVE`) so both ESP32s pair over ESP-NOW cleanly.
 

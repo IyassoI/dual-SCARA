@@ -3,15 +3,15 @@
  * ESP32 4-Axis Hybrid SCARA Calibration, ESP-NOW Sync & Sequencer Controller
  * ============================================================================
  *
- * Hybrid Hardware Architecture (DRV8825 Drivers + SG90 Servos + Limit Switches):
+ * Hybrid Hardware Architecture (01_SCARA_Arm_PCB v2.0 + DRV8825 + SG90 + Limit Switches):
  *  - Base Rotation (NEMA 17 + DRV8825, 120:21 CAD gear = 5.7143:1, 1/16 ustep = 50.7937 stp/deg)
- *      STEP: GPIO 25 | DIR: GPIO 26 | EN: GPIO 27 | LIMIT: GPIO 21
+ *      STEP: GPIO 26 | DIR: GPIO 25 | EN: GPIO 27 | LIMIT: GPIO 16
  *  - Z-Axis Lead Screw (NEMA 17 + DRV8825, top-mounted limit switch at 240.0 mm)
- *      STEP: GPIO 33 | DIR: GPIO 32 | EN: GPIO 14 | LIMIT: GPIO 22
+ *      STEP: GPIO 33 | DIR: GPIO 32 | EN: GPIO 14 | LIMIT: GPIO 17
  *  - Elbow Joint (180 deg Positional Servo)   -> GPIO 18 (LEDC Ch 0)
  *  - Gripper Joint (180 deg Positional Servo) -> GPIO 19 (LEDC Ch 1)
- *  - Spot Welder Trigger Output               -> GPIO 16 (Opto/MOSFET/Relay)
- *  - Physical E-STOP Pushbutton (Active-LOW)  -> GPIO 4  (INPUT_PULLUP to GND)
+ *  - Aux Spot Welder Trigger Output           -> GPIO 23 (NC on Arm PCB; Power/EStop PCB uses J_PROBE)
+ *  - Physical E-STOP Pushbutton (Active-LOW)  -> GPIO 34 (NO-to-GND ISR, external 10k PU + RC filter)
  *
  * Features:
  *  - DRV8825-compliant non-blocking trapezoidal-ramped stepper engine
@@ -49,21 +49,21 @@
 #define GRIPPER_PIN              19      // GPIO for Gripper / Welder Compliance 180 deg Servo
 #define ELBOW_PWM_CHANNEL         0      // LEDC channel for ESP32 Core 2.x
 #define GRIPPER_PWM_CHANNEL       1
-#define WELD_TRIGGER_PIN         16      // Spot Welder Trigger Output (Opto/Relay)
+#define WELD_TRIGGER_PIN         23      // Aux Spot Welder Trigger (NC on Arm PCB; Power/EStop PCB uses J_PROBE)
 #define MAX_WELD_PULSE_MS       120      // Safety watchdog max weld pulse duration (ms)
-#define ESTOP_PIN                 4      // Physical Normally-Open (NO) E-STOP push button wired to GND (INPUT_PULLUP, FALLING ISR)
+#define ESTOP_PIN                34      // Physical NO E-STOP button (PCB Pin 5, RC filter + external 10k PU, FALLING ISR)
 
-// Base Rotation NEMA 17 + DRV8825 (STEP/DIR/EN) + Limit Switch
-#define BASE_STEP_PIN            25
-#define BASE_DIR_PIN             26
-#define BASE_EN_PIN              27
-#define BASE_LIMIT_PIN           21      // INPUT_PULLUP capable
+// Base Rotation NEMA 17 + DRV8825 (STEP/DIR/EN) + Limit Switch (01_SCARA_Arm_PCB U_DRV1)
+#define BASE_STEP_PIN            26      // PCB Pin 10 -> STP1
+#define BASE_DIR_PIN             25      // PCB Pin 9  -> DIR1
+#define BASE_EN_PIN              27      // PCB Pin 11 -> EN1
+#define BASE_LIMIT_PIN           16      // PCB Pin 27 -> J_LIM_BASE (LIM_B_F)
 
-// Z-Axis Lead Screw NEMA 17 + DRV8825 (STEP/DIR/EN) + Top Limit Switch
-#define Z_STEP_PIN               33
-#define Z_DIR_PIN                32
-#define Z_EN_PIN                 14
-#define Z_LIMIT_PIN              22      // INPUT_PULLUP capable
+// Z-Axis Lead Screw NEMA 17 + DRV8825 (STEP/DIR/EN) + Top Limit Switch (01_SCARA_Arm_PCB U_DRV2)
+#define Z_STEP_PIN               33      // PCB Pin 8  -> STP2
+#define Z_DIR_PIN                32      // PCB Pin 7  -> DIR2
+#define Z_EN_PIN                 14      // PCB Pin 12 -> EN2 (via JMP1)
+#define Z_LIMIT_PIN              17      // PCB Pin 28 -> J_LIM_Z (LIM_Z_F)
 
 // Polarity & DRV8825 Driver Settings
 #define STEPPER_EN_ACTIVE_LOW      true   // DRV8825 nENABLE is active-LOW
@@ -1115,14 +1115,14 @@ void processEspNowMailbox() {
     }
 }
 
-// Physical Hardware E-STOP Pin Interrupt & Debouncer (GPIO 4, Normally-Open to GND)
+// Physical Hardware E-STOP Pin Interrupt & Debouncer (GPIO 34, Normally-Open to GND w/ external 10k PU)
 void updateHardwareEStop() {
     if (estopIsrTriggered) {
         estopIsrTriggered = false;
         rawEstopState = (digitalRead(ESTOP_PIN) == LOW);
         debouncedEstopState = rawEstopState;
         lastEstopChangeMs = millis();
-        Serial.println(F("[ALERT] PHYSICAL E-STOP INTERRUPT TRIGGERED (GPIO 4)!"));
+        Serial.printf("[ALERT] PHYSICAL E-STOP INTERRUPT TRIGGERED (GPIO %d)!\n", ESTOP_PIN);
         emergencyStop(true);
         return;
     }
@@ -1636,7 +1636,7 @@ void emergencyStop(bool broadcastToPeer) {
 
 void resumeFromEstop(bool broadcastToPeer) {
     if (debouncedEstopState) {
-        Serial.println(F("[ERROR] Cannot RESUME: Physical E-STOP button (GPIO 4) is still pressed!"));
+        Serial.printf("[ERROR] Cannot RESUME: Physical E-STOP button (GPIO %d) is still pressed!\n", ESTOP_PIN);
         sendTelemetry(true);
         return;
     }
@@ -1872,7 +1872,7 @@ void handleSerialCommand(const char* rawLine) {
         resumeFromEstop(true);
     } else if (upper == "CLEAR_ESTOP") {
         if (debouncedEstopState) {
-            Serial.println(F("[ERROR] Physical E-STOP (GPIO 4) is still pressed!"));
+            Serial.printf("[ERROR] Physical E-STOP (GPIO %d) is still pressed!\n", ESTOP_PIN);
         } else {
             softwareEstopLatched = false;
             Serial.println(F("[INFO] Software E-STOP cleared."));
@@ -2203,7 +2203,11 @@ void setup() {
     pinMode(WELD_TRIGGER_PIN, OUTPUT);
     writeWeldPin(false);
 
+#if (ESTOP_PIN >= 34)
+    pinMode(ESTOP_PIN, INPUT); // GPIOs 34-39 have no internal pull-up (external 10k R_ESTOP on Power PCB)
+#else
     pinMode(ESTOP_PIN, INPUT_PULLUP);
+#endif
     rawEstopState = (digitalRead(ESTOP_PIN) == LOW);
     debouncedEstopState = rawEstopState;
     lastEstopChangeMs = millis();
