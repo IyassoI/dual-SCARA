@@ -52,6 +52,7 @@
 #define WELD_TRIGGER_PIN         23      // Aux Spot Welder Trigger (NC on Arm PCB; Power/EStop PCB uses J_PROBE)
 #define MAX_WELD_PULSE_MS       120      // Safety watchdog max weld pulse duration (ms)
 #define ESTOP_PIN                34      // Physical NO E-STOP button (PCB Pin 5, RC filter + external 10k PU, FALLING ISR)
+#define ENABLE_HARDWARE_ESTOP   false    // false = ignore physical GPIO 34 E-STOP pin/ISR (software E-STOP still active)
 
 // Base Rotation NEMA 17 + DRV8825 (STEP/DIR/EN) + Limit Switch (01_SCARA_Arm_PCB U_DRV1)
 #define BASE_STEP_PIN            26      // PCB Pin 10 -> STP1
@@ -1117,6 +1118,12 @@ void processEspNowMailbox() {
 
 // Physical Hardware E-STOP Pin Interrupt & Debouncer (GPIO 34, Normally-Open to GND w/ external 10k PU)
 void updateHardwareEStop() {
+#if !ENABLE_HARDWARE_ESTOP
+    estopIsrTriggered = false;
+    rawEstopState = false;
+    debouncedEstopState = false;
+    return;
+#else
     if (estopIsrTriggered) {
         estopIsrTriggered = false;
         rawEstopState = (digitalRead(ESTOP_PIN) == LOW);
@@ -1150,6 +1157,7 @@ void updateHardwareEStop() {
             }
         }
     }
+#endif
 }
 
 // ============================================================================
@@ -1775,7 +1783,7 @@ void printDiagReport() {
                   GRIPPER_PIN, gripperServo.isInverted(), gripperServo.getMinPulseUs(), gripperServo.getMaxPulseUs(), gripperServo.getOffsetDeg());
     Serial.printf("Welder Pin   : GPIO=%d (%s) | E-STOP GPIO=%d (NO-to-GND ISR: %s)\n",
                   WELD_TRIGGER_PIN, weldActiveHigh ? "ACTIVE-HIGH" : "ACTIVE-LOW",
-                  ESTOP_PIN, debouncedEstopState ? "PRESSED!" : "OK");
+                  ESTOP_PIN, ENABLE_HARDWARE_ESTOP ? (debouncedEstopState ? "PRESSED!" : "OK") : "IGNORED");
     Serial.printf("AutoHomeBoot : %s | NVS: %s | ESP-NOW: %s | Peer: %s (step=%u/%u)\n",
                   autoHomeOnBoot ? "ON" : "OFF (Safe Bring-Up)",
                   nvsHasSavedData ? "SAVED" : "DEFAULT",
@@ -2203,6 +2211,7 @@ void setup() {
     pinMode(WELD_TRIGGER_PIN, OUTPUT);
     writeWeldPin(false);
 
+#if ENABLE_HARDWARE_ESTOP
 #if (ESTOP_PIN >= 34)
     pinMode(ESTOP_PIN, INPUT); // GPIOs 34-39 have no internal pull-up (external 10k R_ESTOP on Power PCB)
 #else
@@ -2211,6 +2220,12 @@ void setup() {
     rawEstopState = (digitalRead(ESTOP_PIN) == LOW);
     debouncedEstopState = rawEstopState;
     lastEstopChangeMs = millis();
+#else
+    rawEstopState = false;
+    debouncedEstopState = false;
+    estopIsrTriggered = false;
+    lastEstopChangeMs = millis();
+#endif
 
     baseStepper.attach(
         "BASE",
@@ -2242,7 +2257,9 @@ void setup() {
     loadConfigAndSequenceFromNvs();
     estopIsrTriggered = false;
     lastEstopIsrUs = micros();
+#if ENABLE_HARDWARE_ESTOP
     attachInterrupt(digitalPinToInterrupt(ESTOP_PIN), onHardwareEstopISR, FALLING);
+#endif
     initEspNow();
     printHelp();
 
