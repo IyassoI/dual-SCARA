@@ -27,6 +27,10 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <WiFi.h>
+#include <ESPmDNS.h>
+#include <ArduinoOTA.h>
+#include <WebServer.h>
+#include <Update.h>
 #include <esp_now.h>
 #include <esp_wifi.h>
 #include "CalibSequences.h"
@@ -38,9 +42,19 @@
 // ============================================================================
 // Arm Role, Battery Default & Power-Up Homing
 // ============================================================================
-#define ARM_ROLE_WELDER         false    // false = Arm 1 (Gripper), true = Arm 2 (Spot Welder)
+#define ARM_ROLE_WELDER         true    // false = Arm 1 (Gripper), true = Arm 2 (Spot Welder)
 #define DEFAULT_BATTERY_COUNT   CALIB_DEFAULT_BATTERY_COUNT
 #define AUTO_HOME_ON_BOOT       false     // One-time power-up homing (Z UP -> Base 0deg -> Dock)
+
+// ============================================================================
+// Wireless Wi-Fi, OTA & Cloud MQTT Bridge Defaults (Overridable via NVS / Serial)
+// ============================================================================
+#define WIFI_DEFAULT_SSID       ""                  // Set your 2.4 GHz Wi-Fi name (or run: WIFI <ssid>|<pass>)
+#define WIFI_DEFAULT_PASS       ""                  // Set your Wi-Fi password
+#define MQTT_DEFAULT_HOST       "broker.emqx.io"    // Public MQTT broker (matches Web Studio WSS)
+#define MQTT_DEFAULT_PORT       1883                // Plain TCP MQTT port (browser uses WSS 8084)
+#define MQTT_DEFAULT_CHANNEL    "scara-iyassoi-v1"  // Unique workcell ID (must match Web Studio!)
+#define OTA_PASSWORD            ""                  // Optional ArduinoOTA password
 
 // ============================================================================
 // Hardware Pin Allocation (Safe Non-Strapping ESP32 GPIOs)
@@ -61,8 +75,8 @@
 #define BASE_LIMIT_PIN           16      // PCB Pin 27 -> J_LIM_BASE (LIM_B_F)
 
 // Z-Axis Lead Screw NEMA 17 + DRV8825 (STEP/DIR/EN) + Top Limit Switch (01_SCARA_Arm_PCB U_DRV2)
-#define Z_STEP_PIN               33      // PCB Pin 8  -> STP2
-#define Z_DIR_PIN                32      // PCB Pin 7  -> DIR2
+#define Z_STEP_PIN               32      // PCB Pin 8  -> STP2
+#define Z_DIR_PIN                33      // PCB Pin 7  -> DIR2
 #define Z_EN_PIN                 14      // PCB Pin 12 -> EN2 (via JMP1)
 #define Z_LIMIT_PIN              17      // PCB Pin 28 -> J_LIM_Z (LIM_Z_F)
 
@@ -901,6 +915,7 @@ void resumeFromEstop(bool broadcastToPeer = true);
 void loadPresetSequence(uint8_t batteryCount, bool isWelder);
 void startSequencePlayback(int loops = 1);
 void sendTelemetry(bool force = false);
+void handleSerialCommand(const char* rawLine);
 
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 0, 0)
 void onEspNowRecv(const esp_now_recv_info_t* recvInfo, const uint8_t* data, int len) {
@@ -1009,10 +1024,6 @@ bool espNowSendPacket(SyncMsgType msgType, uint8_t stepIdx, uint8_t totalSt, uin
 void initEspNow() {
     WiFi.mode(WIFI_STA);
     WiFi.setSleep(false);
-    WiFi.disconnect(false);
-    esp_wifi_set_promiscuous(true);
-    esp_wifi_set_channel(1, WIFI_SECOND_CHAN_NONE);
-    esp_wifi_set_promiscuous(false);
     delay(20);
     String mac = WiFi.macAddress();
     mac.toCharArray(espMacStr, sizeof(espMacStr));
@@ -1028,7 +1039,7 @@ void initEspNow() {
     memset(&peerInfo, 0, sizeof(peerInfo));
     memcpy(peerInfo.peer_addr, ESPNOW_BROADCAST_MAC, 6);
     peerInfo.ifidx = WIFI_IF_STA;
-    peerInfo.channel = 1;
+    peerInfo.channel = 0; // 0 = follow active Wi-Fi channel (Router channel or fallback Ch1)
     peerInfo.encrypt = false;
     if (!esp_now_is_peer_exist(ESPNOW_BROADCAST_MAC)) {
         if (esp_now_add_peer(&peerInfo) != ESP_OK) {
@@ -1039,8 +1050,11 @@ void initEspNow() {
     }
     lastHeartbeatTxMs = 0;
     espNowReady = true;
-    Serial.printf("[SYNC] ESP-NOW Ready (Ch1 Broadcast Sync) | MAC: %s | Role: Arm %d\n",
-                  espMacStr, armRoleWelder ? 2 : 1);
+    uint8_t ch = 0;
+    wifi_second_chan_t ch2 = WIFI_SECOND_CHAN_NONE;
+    esp_wifi_get_channel(&ch, &ch2);
+    Serial.printf("[SYNC] ESP-NOW Ready (Ch%u Broadcast Sync) | MAC: %s | Role: Arm %d\n",
+                  (unsigned)ch, espMacStr, armRoleWelder ? 2 : 1);
 }
 
 bool isPeerOnline() {
@@ -1158,6 +1172,396 @@ void updateHardwareEStop() {
         }
     }
 #endif
+}
+
+// ============================================================================
+// Wireless Wi-Fi, OTA (ArduinoOTA + Web /update) & Cloud MQTT Bridge
+// ============================================================================
+String        wifiSsid = WIFI_DEFAULT_SSID;
+String        wifiPass = WIFI_DEFAULT_PASS;
+String        mqttHost = MQTT_DEFAULT_HOST;
+uint16_t      mqttPort = MQTT_DEFAULT_PORT;
+String        mqttChannel = MQTT_DEFAULT_CHANNEL;
+char          espIpStr[20] = "0.0.0.0";
+bool          otaInitialized = false;
+unsigned long lastWifiReconnectMs = 0;
+unsigned long lastMqttReconnectMs = 0;
+unsigned long lastMqttTelMs       = 0;
+unsigned long lastIdleMqttBeatMs  = 0;
+
+WebServer otaWebServer(80);
+
+class MiniMqttClient {
+private:
+    WiFiClient    _sock;
+    bool          _connected = false;
+    unsigned long _lastPingMs = 0;
+    uint16_t      _pktId = 1;
+    uint8_t       _rxBuf[640];
+    size_t        _rxLen = 0;
+
+    static void putUtf8(uint8_t* dst, size_t& pos, const char* s) {
+        size_t n = strlen(s);
+        dst[pos++] = (uint8_t)(n >> 8);
+        dst[pos++] = (uint8_t)(n & 0xFF);
+        memcpy(dst + pos, s, n);
+        pos += n;
+    }
+
+    static size_t encodeRemLen(uint8_t* out, size_t len) {
+        size_t i = 0;
+        do {
+            uint8_t b = (uint8_t)(len % 128);
+            len /= 128;
+            if (len > 0) b |= 0x80;
+            out[i++] = b;
+        } while (len > 0);
+        return i;
+    }
+
+    bool sendSubscribe(const char* topic) {
+        if (!_sock.connected()) return false;
+        uint8_t body[160];
+        size_t pos = 0;
+        uint16_t pid = _pktId++;
+        if (_pktId == 0) _pktId = 1;
+        body[pos++] = (uint8_t)(pid >> 8);
+        body[pos++] = (uint8_t)(pid & 0xFF);
+        putUtf8(body, pos, topic);
+        body[pos++] = 0; // QoS 0
+        uint8_t hdr[5];
+        hdr[0] = 0x82;
+        size_t hlen = 1 + encodeRemLen(hdr + 1, pos);
+        _sock.write(hdr, hlen);
+        _sock.write(body, pos);
+        return true;
+    }
+
+public:
+    bool isConnected() {
+        if (_connected && !_sock.connected()) {
+            _connected = false;
+        }
+        return _connected;
+    }
+
+    void disconnect() {
+        if (_sock.connected()) {
+            uint8_t disc[2] = {0xE0, 0x00};
+            _sock.write(disc, 2);
+            _sock.stop();
+        }
+        _connected = false;
+        _rxLen = 0;
+    }
+
+    bool connect(const char* host, uint16_t port, const char* clientId, const char* sub1, const char* sub2) {
+        disconnect();
+        _sock.setTimeout(1500);
+        if (!_sock.connect(host, port, 1500)) {
+            return false;
+        }
+        uint8_t body[192];
+        size_t pos = 0;
+        putUtf8(body, pos, "MQTT");
+        body[pos++] = 4;    // Protocol level 3.1.1
+        body[pos++] = 0x02; // Clean session
+        body[pos++] = 0;    // Keepalive MSB
+        body[pos++] = 30;   // Keepalive LSB (30s)
+        putUtf8(body, pos, clientId);
+
+        uint8_t hdr[5];
+        hdr[0] = 0x10;
+        size_t hlen = 1 + encodeRemLen(hdr + 1, pos);
+        _sock.write(hdr, hlen);
+        _sock.write(body, pos);
+
+        unsigned long waitStart = millis();
+        while (_sock.available() < 4 && (millis() - waitStart) < 1200UL) {
+            delay(5);
+        }
+        if (_sock.available() < 4) {
+            _sock.stop();
+            return false;
+        }
+        uint8_t ack[4];
+        _sock.readBytes(ack, 4);
+        if (ack[0] != 0x20 || ack[3] != 0x00) {
+            _sock.stop();
+            return false;
+        }
+        _connected = true;
+        _lastPingMs = millis();
+        if (sub1 && sub1[0]) sendSubscribe(sub1);
+        if (sub2 && sub2[0]) sendSubscribe(sub2);
+        return true;
+    }
+
+    bool publish(const char* topic, const char* payload) {
+        if (!isConnected()) return false;
+        size_t tLen = strlen(topic);
+        size_t pLen = strlen(payload);
+        size_t remLen = 2 + tLen + pLen;
+        uint8_t hdr[8];
+        hdr[0] = 0x30;
+        size_t hlen = 1 + encodeRemLen(hdr + 1, remLen);
+        hdr[hlen++] = (uint8_t)(tLen >> 8);
+        hdr[hlen++] = (uint8_t)(tLen & 0xFF);
+        if (_sock.write(hdr, hlen) == 0) { _connected = false; return false; }
+        if (tLen > 0) _sock.write((const uint8_t*)topic, tLen);
+        if (pLen > 0) _sock.write((const uint8_t*)payload, pLen);
+        return true;
+    }
+
+    void keepAlive() {
+        if (!isConnected()) return;
+        unsigned long now = millis();
+        if (now - _lastPingMs >= 12000UL) {
+            _lastPingMs = now;
+            uint8_t ping[2] = {0xC0, 0x00};
+            _sock.write(ping, 2);
+        }
+    }
+
+    void pollRx(void (*onCmd)(const char* cmd)) {
+        if (!isConnected()) return;
+        while (_sock.available() > 0 && _rxLen < sizeof(_rxBuf)) {
+            int r = _sock.read(_rxBuf + _rxLen, sizeof(_rxBuf) - _rxLen);
+            if (r <= 0) break;
+            _rxLen += (size_t)r;
+        }
+        size_t offset = 0;
+        while (offset + 2 <= _rxLen) {
+            uint8_t ptype = _rxBuf[offset];
+            uint32_t mult = 1;
+            uint32_t remLen = 0;
+            size_t lenBytes = 0;
+            bool completeLen = false;
+            for (size_t i = 1; i <= 4 && (offset + i) < _rxLen; i++) {
+                uint8_t b = _rxBuf[offset + i];
+                remLen += (uint32_t)(b & 0x7F) * mult;
+                mult *= 128;
+                lenBytes = i;
+                if ((b & 0x80) == 0) { completeLen = true; break; }
+            }
+            if (!completeLen) break;
+            size_t totalPkt = 1 + lenBytes + remLen;
+            if (totalPkt > sizeof(_rxBuf)) {
+                _rxLen = 0;
+                return;
+            }
+            if (offset + totalPkt > _rxLen) break;
+
+            if ((ptype & 0xF0) == 0x30) {
+                size_t p = offset + 1 + lenBytes;
+                if (p + 2 <= offset + totalPkt) {
+                    uint16_t tLen = ((uint16_t)_rxBuf[p] << 8) | _rxBuf[p + 1];
+                    p += 2 + tLen;
+                    if ((ptype & 0x06) != 0 && p + 2 <= offset + totalPkt) p += 2;
+                    if (p <= offset + totalPkt) {
+                        size_t payLen = (offset + totalPkt) - p;
+                        char cmdBuf[192];
+                        size_t copyLen = min(payLen, sizeof(cmdBuf) - 1);
+                        memcpy(cmdBuf, _rxBuf + p, copyLen);
+                        cmdBuf[copyLen] = '\0';
+                        if (onCmd && copyLen > 0) onCmd(cmdBuf);
+                    }
+                }
+            }
+            offset += totalPkt;
+        }
+        if (offset > 0) {
+            if (offset < _rxLen) {
+                memmove(_rxBuf, _rxBuf + offset, _rxLen - offset);
+                _rxLen -= offset;
+            } else {
+                _rxLen = 0;
+            }
+        }
+    }
+};
+
+MiniMqttClient mqttClient;
+
+void onMqttCommand(const char* cmd) {
+    handleSerialCommand(cmd);
+}
+
+void saveNetConfigToNvs() {
+    if (!scaraPrefs.begin("scara_net", false)) return;
+    scaraPrefs.putString("ssid", wifiSsid);
+    scaraPrefs.putString("pass", wifiPass);
+    scaraPrefs.putString("mhost", mqttHost);
+    scaraPrefs.putUShort("mport", mqttPort);
+    scaraPrefs.putString("mchan", mqttChannel);
+    scaraPrefs.end();
+    Serial.println(F("[NET] Saved Wi-Fi & MQTT settings to ESP32 NVS."));
+}
+
+void loadNetConfigFromNvs() {
+    if (!scaraPrefs.begin("scara_net", true)) return;
+    if (scaraPrefs.isKey("ssid"))  wifiSsid    = scaraPrefs.getString("ssid", WIFI_DEFAULT_SSID);
+    if (scaraPrefs.isKey("pass"))  wifiPass    = scaraPrefs.getString("pass", WIFI_DEFAULT_PASS);
+    if (scaraPrefs.isKey("mhost")) mqttHost    = scaraPrefs.getString("mhost", MQTT_DEFAULT_HOST);
+    if (scaraPrefs.isKey("mport")) mqttPort    = scaraPrefs.getUShort("mport", MQTT_DEFAULT_PORT);
+    if (scaraPrefs.isKey("mchan")) mqttChannel = scaraPrefs.getString("mchan", MQTT_DEFAULT_CHANNEL);
+    scaraPrefs.end();
+}
+
+void sendOtaWebPage() {
+    String html = F("<!DOCTYPE html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+                    "<title>SCARA Wireless OTA</title><style>body{background:#0b0e14;color:#f1f5f9;font-family:system-ui,sans-serif;"
+                    "display:flex;justify-content:center;align-items:center;min-height:100vh;margin:0;padding:16px}"
+                    ".card{background:#121721;border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:24px;max-width:440px;width:100%}"
+                    "h2{margin:0 0 8px;color:#38bdf8}p{color:#94a3b8;font-size:14px;line-height:1.5}code{color:#34d399}"
+                    "input[type=file]{width:100%;margin:14px 0;padding:10px;background:#090c11;border:1px dashed #334155;border-radius:8px;color:#cbd5e1}"
+                    "button{width:100%;padding:12px;border:none;border-radius:8px;background:#0284c7;color:#fff;font-weight:700;font-size:15px;cursor:pointer}"
+                    "button:hover{background:#0369a1}</style></head><body><div class='card'><h2>SCARA Wireless Firmware Update</h2><p>Role: <code>");
+    html += armRoleWelder ? F("Arm 2 (Spot Welder)") : F("Arm 1 (Gripper)");
+    html += F("</code><br>IP: <code>");
+    html += espIpStr;
+    html += F("</code><br>Workcell: <code>");
+    html += mqttChannel;
+    html += F("</code></p><p>In Arduino IDE click <strong>Sketch -> Export Compiled Binary</strong>, then upload the <code>.ino.bin</code> file below:</p>"
+              "<form method='POST' action='/update' enctype='multipart/form-data'>"
+              "<input type='file' name='firmware' accept='.bin' required>"
+              "<button type='submit'>Flash Firmware Wirelessly</button></form></div></body></html>");
+    otaWebServer.send(200, "text/html", html);
+}
+
+void startOtaServices() {
+    if (WiFi.status() != WL_CONNECTED) return;
+    WiFi.localIP().toString().toCharArray(espIpStr, sizeof(espIpStr));
+    if (otaInitialized) return;
+
+    const char* host = armRoleWelder ? "scara-arm2" : "scara-arm1";
+    ArduinoOTA.setHostname(host);
+    if (strlen(OTA_PASSWORD) > 0) {
+        ArduinoOTA.setPassword(OTA_PASSWORD);
+    }
+    ArduinoOTA.onStart([]() {
+        emergencyStop(false);
+        Serial.println(F("[OTA] ArduinoOTA upload started (motors halted)..."));
+    });
+    ArduinoOTA.onEnd([]() {
+        Serial.println(F("[OTA] Firmware upload complete! Rebooting..."));
+    });
+    ArduinoOTA.onError([](ota_error_t error) {
+        Serial.printf("[OTA][ERR] Code %u\n", (unsigned)error);
+    });
+    ArduinoOTA.begin();
+
+    if (MDNS.begin(host)) {
+        MDNS.addService("http", "tcp", 80);
+    }
+
+    otaWebServer.on("/", HTTP_GET, sendOtaWebPage);
+    otaWebServer.on("/update", HTTP_GET, sendOtaWebPage);
+    otaWebServer.on("/update", HTTP_POST, []() {
+        bool ok = !Update.hasError();
+        otaWebServer.sendHeader("Connection", "close");
+        otaWebServer.send(ok ? 200 : 500, "text/plain",
+                          ok ? "OK! Firmware flashed. ESP32 rebooting..." : "OTA Update FAILED!");
+        delay(400);
+        if (ok) ESP.restart();
+    }, []() {
+        HTTPUpload& upload = otaWebServer.upload();
+        if (upload.status == UPLOAD_FILE_START) {
+            emergencyStop(false);
+            Serial.printf("[OTA] Web upload: %s\n", upload.filename.c_str());
+            if (!Update.begin(UPDATE_SIZE_UNKNOWN)) {
+                Update.printError(Serial);
+            }
+        } else if (upload.status == UPLOAD_FILE_WRITE) {
+            if (Update.write(upload.buf, upload.currentSize) != upload.currentSize) {
+                Update.printError(Serial);
+            }
+        } else if (upload.status == UPLOAD_FILE_END) {
+            if (Update.end(true)) {
+                Serial.printf("[OTA] Web upload OK (%u bytes).\n", upload.totalSize);
+            } else {
+                Update.printError(Serial);
+            }
+        }
+    });
+    otaWebServer.begin();
+    otaInitialized = true;
+    Serial.printf("[OTA] Ready! Arduino Port: '%s' | Browser: http://%s/update\n", host, espIpStr);
+}
+
+void initWifiAndOta() {
+    WiFi.mode(WIFI_STA);
+    WiFi.setSleep(false);
+    const char* host = armRoleWelder ? "scara-arm2" : "scara-arm1";
+    WiFi.setHostname(host);
+
+    if (wifiSsid.length() > 0) {
+        Serial.printf("[WIFI] Connecting to '%s'...\n", wifiSsid.c_str());
+        WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
+        unsigned long t0 = millis();
+        while (WiFi.status() != WL_CONNECTED && (millis() - t0) < 6000UL) {
+            delay(50);
+        }
+        if (WiFi.status() == WL_CONNECTED) {
+            startOtaServices();
+            return;
+        }
+        Serial.println(F("[WIFI] Connect timed out at boot; will retry in background."));
+    } else {
+        Serial.println(F("[WIFI] No SSID configured (use WIFI <ssid>|<pass> or Web Studio Wi-Fi modal)."));
+    }
+
+    // Fallback to Ch1 for offline ESP-NOW when not attached to a router
+    esp_wifi_set_promiscuous(true);
+    esp_wifi_set_channel(1, WIFI_SECOND_CHAN_NONE);
+    esp_wifi_set_promiscuous(false);
+}
+
+void connectMqttNow() {
+    if (WiFi.status() != WL_CONNECTED || mqttHost.length() == 0 || mqttChannel.length() == 0) return;
+    char cid[40];
+    snprintf(cid, sizeof(cid), "scara-%s-%04lX", armRoleWelder ? "arm2" : "arm1", (unsigned long)(millis() & 0xFFFF));
+    char subArm[84];
+    char subAll[84];
+    snprintf(subArm, sizeof(subArm), "scara/%s/arm%d/cmd", mqttChannel.c_str(), armRoleWelder ? 2 : 1);
+    snprintf(subAll, sizeof(subAll), "scara/%s/all/cmd", mqttChannel.c_str());
+    if (mqttClient.connect(mqttHost.c_str(), mqttPort, cid, subArm, subAll)) {
+        Serial.printf("[MQTT] Connected to %s:%u (workcell=%s, arm=%d)\n",
+                      mqttHost.c_str(), mqttPort, mqttChannel.c_str(), armRoleWelder ? 2 : 1);
+        sendTelemetry(true);
+    }
+}
+
+void serviceWirelessIdle() {
+    unsigned long now = millis();
+    if (wifiSsid.length() > 0 && WiFi.status() != WL_CONNECTED) {
+        if (now - lastWifiReconnectMs >= 15000UL) {
+            lastWifiReconnectMs = now;
+            WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
+        }
+        return;
+    }
+    if (WiFi.status() == WL_CONNECTED) {
+        if (!otaInitialized) {
+            startOtaServices();
+        } else {
+            WiFi.localIP().toString().toCharArray(espIpStr, sizeof(espIpStr));
+        }
+        ArduinoOTA.handle();
+        otaWebServer.handleClient();
+        if (!mqttClient.isConnected()) {
+            if (now - lastMqttReconnectMs >= 5000UL) {
+                lastMqttReconnectMs = now;
+                connectMqttNow();
+            }
+        } else {
+            mqttClient.keepAlive();
+            if (now - lastIdleMqttBeatMs >= 2000UL) {
+                lastIdleMqttBeatMs = now;
+                sendTelemetry(false);
+            }
+        }
+    }
 }
 
 // ============================================================================
@@ -1691,17 +2095,21 @@ unsigned long lastTelemetryStreamTime = 0;
 const unsigned long TELEMETRY_STREAM_INTERVAL_MS = 250;
 
 void sendTelemetry(bool force) {
-    if (!force && (baseStepper.isMoving() || zStepper.isMoving()) && Serial.availableForWrite() < 768) {
-        return;
-    }
-    Serial.printf(
-        "[TELEMETRY] {\"base\":%.2f,\"base_target\":%.2f,\"base_steps\":%ld,\"base_steps_home\":%ld,\"base_spd\":%.1f,\"base_mov\":%s,\"base_homed\":%s,\"base_homing\":%s,\"base_lim\":%s,\"b_lim_nc\":%s,\"base_max\":%.1f,\"base_spu\":%.4f,\"b_inv\":%s,"
+    unsigned long nowMs = millis();
+    bool serialOk = !(!force && (baseStepper.isMoving() || zStepper.isMoving()) && Serial.availableForWrite() < 768);
+    bool mqttOk = mqttClient.isConnected() && (force || (nowMs - lastMqttTelMs >= 250UL));
+    if (!serialOk && !mqttOk) return;
+
+    static char telJson[1024];
+    snprintf(
+        telJson, sizeof(telJson),
+        "{\"base\":%.2f,\"base_target\":%.2f,\"base_steps\":%ld,\"base_steps_home\":%ld,\"base_spd\":%.1f,\"base_mov\":%s,\"base_homed\":%s,\"base_homing\":%s,\"base_lim\":%s,\"b_lim_nc\":%s,\"base_max\":%.1f,\"base_spu\":%.4f,\"b_inv\":%s,"
         "\"z\":%.2f,\"z_target\":%.2f,\"z_steps\":%ld,\"z_steps_home\":%ld,\"z_spd\":%.1f,\"z_mov\":%s,\"z_homed\":%s,\"z_homing\":%s,\"z_lim\":%s,\"z_lim_nc\":%s,\"z_min\":%.1f,\"z_max\":%.1f,\"z_home_pos\":%.1f,\"z_spu\":%.4f,\"z_inv\":%s,"
         "\"elbow\":%.1f,\"elbow_target\":%.1f,\"elbow_spd\":%.1f,\"e_mov\":%s,\"e_inv\":%s,"
         "\"gripper\":%.1f,\"gripper_target\":%.1f,\"gripper_spd\":%.1f,\"g_mov\":%s,\"g_inv\":%s,"
         "\"en\":%s,\"weld_active\":%s,\"weld_hi\":%s,\"auto_home\":%s,\"estop\":%s,\"estop_sw\":%s,\"can_resume\":%s,\"resume_step\":%d,"
-        "\"espnow_ok\":%s,\"peer_online\":%s,\"peer_step\":%u,\"sync_wait\":%s,\"mac\":\"%s\","
-        "\"role\":%d,\"batt_count\":%u,\"nvs_saved\":%s,\"docking\":%s,\"boot_homed\":%s,\"seq_run\":%s,\"seq_step\":%d,\"seq_total\":%d}\n",
+        "\"espnow_ok\":%s,\"peer_online\":%s,\"peer_step\":%u,\"sync_wait\":%s,\"mac\":\"%s\",\"ip\":\"%s\",\"wifi_ok\":%s,\"mqtt_ok\":%s,"
+        "\"role\":%d,\"batt_count\":%u,\"nvs_saved\":%s,\"docking\":%s,\"boot_homed\":%s,\"seq_run\":%s,\"seq_step\":%d,\"seq_total\":%d}",
         baseStepper.getCurrentUnits(),
         baseStepper.getTargetUnits(),
         baseStepper.getCurrentSteps(),
@@ -1753,6 +2161,9 @@ void sendTelemetry(bool force) {
         peerLastStep,
         (isSequenceRunning && stepPhase == PHASE_WAIT_SYNC) ? "true" : "false",
         espMacStr,
+        espIpStr,
+        (WiFi.status() == WL_CONNECTED) ? "true" : "false",
+        mqttClient.isConnected() ? "true" : "false",
         armRoleWelder ? 2 : 1,
         activeBatteryCount,
         nvsHasSavedData ? "true" : "false",
@@ -1762,6 +2173,16 @@ void sendTelemetry(bool force) {
         currentStepIndex + 1,
         sequenceCount
     );
+
+    if (serialOk) {
+        Serial.printf("[TELEMETRY] %s\n", telJson);
+    }
+    if (mqttOk) {
+        char telTopic[84];
+        snprintf(telTopic, sizeof(telTopic), "scara/%s/arm%d/tel", mqttChannel.c_str(), armRoleWelder ? 2 : 1);
+        mqttClient.publish(telTopic, telJson);
+        lastMqttTelMs = nowMs;
+    }
 }
 
 void printDiagReport() {
@@ -1789,6 +2210,10 @@ void printDiagReport() {
                   nvsHasSavedData ? "SAVED" : "DEFAULT",
                   espNowReady ? "READY" : "OFFLINE",
                   isPeerOnline() ? "ONLINE" : "WAITING", peerLastStep, peerLastTotal);
+    Serial.printf("Wi-Fi / OTA  : %s (IP=%s) | MQTT: %s (%s:%u chan=%s) | http://%s/update\n",
+                  (WiFi.status() == WL_CONNECTED) ? "CONNECTED" : "OFFLINE", espIpStr,
+                  mqttClient.isConnected() ? "CONNECTED" : "OFFLINE",
+                  mqttHost.c_str(), mqttPort, mqttChannel.c_str(), espIpStr);
     Serial.println(F("Tips: Press each limit switch by hand & run DIAG/STATUS to confirm TRIG."));
     Serial.println(F("=============================================================\n"));
     sendTelemetry();
@@ -1826,6 +2251,7 @@ void printHelp() {
     Serial.println(F("Seq/Sync: SEQ_ADD <b> <z> <e> <g> <dwell> [weldMs] [syncFlag]"));
     Serial.println(F("          SEQ_PLAY [loops] | SEQ_STOP | SEQ_CLEAR | SEQ_LIST | SEQ_SAVE"));
     Serial.println(F("          PRESET <1|2|3> | ROLE <1|2> | DUAL_START [1|2|3] | SYNC_GO"));
+    Serial.println(F("Wireless: WIFI <ssid>|<pass> | MQTT <host> <port> <channel> | NET_INFO"));
     Serial.println(F("==================================================================\n"));
 }
 
@@ -2147,6 +2573,49 @@ void handleSerialCommand(const char* rawLine) {
         lastPeerNonce = 0;
         lastHeartbeatTxMs = 0;
         loadPresetSequence(activeBatteryCount, (r == 2));
+        mqttClient.disconnect();
+        connectMqttNow();
+        sendTelemetry(true);
+    } else if (upper.startsWith("WIFI ")) {
+        String rest = line.substring(5);
+        int sep = rest.indexOf('|');
+        if (sep < 0) sep = rest.indexOf(' ');
+        if (sep > 0) {
+            wifiSsid = rest.substring(0, sep);
+            wifiPass = rest.substring(sep + 1);
+            wifiSsid.trim();
+        } else {
+            wifiSsid = rest;
+            wifiSsid.trim();
+            wifiPass = "";
+        }
+        saveNetConfigToNvs();
+        mqttClient.disconnect();
+        WiFi.disconnect(false);
+        initWifiAndOta();
+        connectMqttNow();
+        sendTelemetry(true);
+    } else if (upper.startsWith("MQTT ")) {
+        char buf[140];
+        line.substring(5).toCharArray(buf, sizeof(buf));
+        char* tHost = strtok(buf, " ");
+        char* tPort = strtok(NULL, " ");
+        char* tChan = strtok(NULL, " ");
+        if (tHost && strlen(tHost) > 0) mqttHost = String(tHost);
+        if (tPort && atoi(tPort) > 0) mqttPort = (uint16_t)atoi(tPort);
+        if (tChan && strlen(tChan) > 0) mqttChannel = String(tChan);
+        saveNetConfigToNvs();
+        mqttClient.disconnect();
+        connectMqttNow();
+        sendTelemetry(true);
+    } else if (upper == "NET_INFO") {
+        Serial.printf("[NET] Wi-Fi: %s (SSID='%s', IP=%s, Host='%s.local')\n",
+                      (WiFi.status() == WL_CONNECTED) ? "CONNECTED" : "OFFLINE",
+                      wifiSsid.c_str(), espIpStr, armRoleWelder ? "scara-arm2" : "scara-arm1");
+        Serial.printf("[NET] MQTT : %s (%s:%u, channel='%s')\n",
+                      mqttClient.isConnected() ? "CONNECTED" : "OFFLINE",
+                      mqttHost.c_str(), mqttPort, mqttChannel.c_str());
+        Serial.printf("[NET] OTA  : http://%s/update\n", espIpStr);
         sendTelemetry(true);
     } else if (upper == "SEQ_SAVE") {
         saveConfigAndSequenceToNvs();
@@ -2254,13 +2723,16 @@ void setup() {
     elbowServo.setSpeed(SERVO_DEFAULT_SPEED_DEG_S);
     gripperServo.setSpeed(SERVO_DEFAULT_SPEED_DEG_S);
 
+    loadNetConfigFromNvs();
     loadConfigAndSequenceFromNvs();
     estopIsrTriggered = false;
     lastEstopIsrUs = micros();
 #if ENABLE_HARDWARE_ESTOP
     attachInterrupt(digitalPinToInterrupt(ESTOP_PIN), onHardwareEstopISR, FALLING);
 #endif
+    initWifiAndOta();
     initEspNow();
+    connectMqttNow();
     printHelp();
 
     if (debouncedEstopState) {
@@ -2277,7 +2749,12 @@ void setup() {
 
 void loop() {
     processSerialInput();
+    mqttClient.pollRx(onMqttCommand);
     updateHardwareEStop();
+
+    if (!baseStepper.isMoving() && !zStepper.isMoving() && homeAllPhase == HOME_ALL_NONE) {
+        serviceWirelessIdle();
+    }
 
     bool wasPeerOnline = isPeerOnline();
     processEspNowMailbox();
