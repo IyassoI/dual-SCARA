@@ -5683,14 +5683,19 @@
 
     document.getElementById('btnRecordStep').addEventListener('click', () => {
       const arm = activeArm();
-      const dwell = Math.max(0, parseInt(dwellInput.value, 10) || 500);
+      const dwell = Math.max(0, parseInt(dwellInput.value, 10) || 400);
+      const stepsPerRev = 200 * (arm.drvMicrosteps || 16);
       const step = {
-        label: `Pose #${arm.sequence.length + 1}`,
+        label: `Step ${arm.sequence.length + 1}`,
         base: parseFloat(arm.baseAngle.toFixed(1)),
         zMm: parseFloat(arm.zHeightMm.toFixed(1)),
         elbow: parseFloat(arm.elbowAngle.toFixed(1)),
         tool: parseFloat(arm.toolAngle.toFixed(1)),
         dwell,
+        spdBase: Math.round((Math.max(1, Number(arm.baseSpeed) || 60) * stepsPerRev) / 60),
+        spdZ: Math.round((Math.max(1, Number(arm.zSpeed) || 120) * stepsPerRev) / 60),
+        spdSrv1: Math.round(Number(arm.elbowSpeed) || 180),
+        spdSrv2: Math.round(Number(arm.toolSpeed) || 180),
         weldMs: 0,
         weld: false
       };
@@ -6471,61 +6476,134 @@
           });
         }
 
-        function sanitizeImportedStep(raw, armKey) {
+        let lastSeqExportName = 'T1';
+
+        function armRpmToStepsPerSec(arm, rpm, fallbackRpm) {
+          const stepsPerRev = 200 * (arm.drvMicrosteps || 16);
+          return Math.round((Math.max(1, Number(rpm) || fallbackRpm) * stepsPerRev) / 60);
+        }
+
+        function formatExportNum(v) {
+          const n = Number(v);
+          if (!Number.isFinite(n)) return 0;
+          const rounded = Number(n.toFixed(1));
+          return Object.is(rounded, -0) ? 0 : rounded;
+        }
+
+        function buildExportArmBlock(step, arm) {
+          const defSpdBase = armRpmToStepsPerSec(arm, arm.baseSpeed, 60);
+          const defSpdZ = armRpmToStepsPerSec(arm, arm.zSpeed, 120);
+          const defSpdSrv1 = Math.round(Number(arm.elbowSpeed) || 180);
+          const defSpdSrv2 = Math.round(Number(arm.toolSpeed) || 180);
+          if (!step) {
+            return {
+              baseDeg: 0,
+              zMm: 0,
+              srv1: 90,
+              srv2: 90,
+              spdBase: defSpdBase,
+              spdZ: defSpdZ,
+              spdSrv1: defSpdSrv1,
+              spdSrv2: defSpdSrv2
+            };
+          }
+          return {
+            baseDeg: formatExportNum(step.base ?? step.baseDeg ?? 0),
+            zMm: formatExportNum(step.zMm ?? 0),
+            srv1: formatExportNum(step.elbow ?? step.srv1 ?? 90),
+            srv2: formatExportNum(step.tool ?? step.srv2 ?? 90),
+            spdBase: Math.round(Number.isFinite(Number(step.spdBase)) ? Number(step.spdBase) : defSpdBase),
+            spdZ: Math.round(Number.isFinite(Number(step.spdZ)) ? Number(step.spdZ) : defSpdZ),
+            spdSrv1: Math.round(Number.isFinite(Number(step.spdSrv1)) ? Number(step.spdSrv1) : defSpdSrv1),
+            spdSrv2: Math.round(Number.isFinite(Number(step.spdSrv2)) ? Number(step.spdSrv2) : defSpdSrv2)
+          };
+        }
+
+        function sanitizeImportedStep(raw, armKey, fallbackLabel, fallbackDwell) {
           const arm = arms[armKey];
           const src = (raw && typeof raw === 'object') ? raw : {};
-          const zMmRaw = Number.isFinite(Number(src.zMm))
+          const baseVal = Number.isFinite(Number(src.baseDeg))
+            ? Number(src.baseDeg)
+            : (Number.isFinite(Number(src.base)) ? Number(src.base) : 0);
+          const zMmVal = Number.isFinite(Number(src.zMm))
             ? Number(src.zMm)
-            : (Number.isFinite(Number(src.zCm)) ? Number(src.zCm) * 10 : arm.zMaxMm);
-          const base = Math.max(0, Math.min(arm.baseMax, Number.isFinite(Number(src.base)) ? Number(src.base) : 0));
-          const zMm = Math.max(arm.zMinMm, Math.min(arm.zMaxMm, zMmRaw));
-          const elbow = Math.max(0, Math.min(180, Number.isFinite(Number(src.elbow)) ? Number(src.elbow) : 90));
-          const tool = Math.max(0, Math.min(180, Number.isFinite(Number(src.tool)) ? Number(src.tool) : 90));
-          const dwell = Math.max(0, Number.isFinite(Number(src.dwell)) ? Math.round(Number(src.dwell)) : 400);
+            : (Number.isFinite(Number(src.zCm)) ? Number(src.zCm) * 10 : 0);
+          const elbowVal = Number.isFinite(Number(src.srv1))
+            ? Number(src.srv1)
+            : (Number.isFinite(Number(src.elbow)) ? Number(src.elbow) : 90);
+          const toolVal = Number.isFinite(Number(src.srv2))
+            ? Number(src.srv2)
+            : (Number.isFinite(Number(src.tool)) ? Number(src.tool) : 90);
+          const dwellVal = Number.isFinite(Number(src.dwellMs))
+            ? Number(src.dwellMs)
+            : (Number.isFinite(Number(src.dwell)) ? Number(src.dwell) : (fallbackDwell ?? 400));
           const weldMsRaw = armKey === 'arm2'
             ? (Number.isFinite(Number(src.weldMs)) ? Math.round(Number(src.weldMs)) : (src.weld ? 45 : 0))
             : 0;
           const weldMs = weldMsRaw > 0 ? Math.max(10, Math.min(120, weldMsRaw)) : 0;
-          return {
+          const label = (typeof src.label === 'string' && src.label.trim())
+            ? src.label.trim()
+            : (fallbackLabel || 'Step');
+          const out = {
             ...src,
-            label: (typeof src.label === 'string' && src.label.trim()) ? src.label.trim() : 'Imported Step',
-            base: parseFloat(base.toFixed(1)),
-            zMm: parseFloat(zMm.toFixed(1)),
-            elbow: parseFloat(elbow.toFixed(1)),
-            tool: parseFloat(tool.toFixed(1)),
-            dwell,
+            label,
+            base: formatExportNum(Math.max(0, baseVal)),
+            zMm: formatExportNum(Math.max(0, zMmVal)),
+            elbow: formatExportNum(Math.max(0, Math.min(180, elbowVal))),
+            tool: formatExportNum(Math.max(0, Math.min(180, toolVal))),
+            dwell: Math.max(0, Math.round(dwellVal)),
             weldMs,
             weld: weldMs > 0
           };
+          if (Number.isFinite(Number(src.spdBase))) out.spdBase = Math.round(Number(src.spdBase));
+          if (Number.isFinite(Number(src.spdZ))) out.spdZ = Math.round(Number(src.spdZ));
+          if (Number.isFinite(Number(src.spdSrv1))) out.spdSrv1 = Math.round(Number(src.spdSrv1));
+          if (Number.isFinite(Number(src.spdSrv2))) out.spdSrv2 = Math.round(Number(src.spdSrv2));
+          return out;
         }
 
         function exportSequencesJson() {
+          const entered = prompt('Sequence name for JSON export:', lastSeqExportName);
+          if (entered === null) return;
+          const seqName = entered.trim() || 'T1';
+          lastSeqExportName = seqName;
+
+          const seq1 = arms.arm1.sequence;
+          const seq2 = arms.arm2.sequence;
+          const totalSteps = Math.max(seq1.length, seq2.length);
+          const steps = [];
+          for (let i = 0; i < totalSteps; i++) {
+            const s1 = seq1.length > 0 ? (seq1[i] || seq1[seq1.length - 1]) : null;
+            const s2 = seq2.length > 0 ? (seq2[i] || seq2[seq2.length - 1]) : null;
+            const primary = activeArmKey === 'arm2' ? (s2 || s1) : (s1 || s2);
+            const label = (primary && typeof primary.label === 'string' && primary.label.trim())
+              ? primary.label.trim()
+              : `Step ${i + 1}`;
+            const dwellMs = Math.max(0, Math.round(Number(primary?.dwell ?? primary?.dwellMs ?? 400)));
+            steps.push({
+              label,
+              dwellMs,
+              arm1: buildExportArmBlock(s1, arms.arm1),
+              arm2: buildExportArmBlock(s2, arms.arm2)
+            });
+          }
+
           const payload = {
-            format: 'dual-scara-sequences-v1',
-            exportedAt: new Date().toISOString(),
-            batteryCount,
-            activeArm: activeArmKey,
-            arm1: {
-              label: arms.arm1.label,
-              stepCount: arms.arm1.sequence.length,
-              steps: arms.arm1.sequence
-            },
-            arm2: {
-              label: arms.arm2.label,
-              stepCount: arms.arm2.sequence.length,
-              steps: arms.arm2.sequence
-            }
+            name: seqName,
+            steps
           };
+          const safeFile = seqName.replace(/[^a-zA-Z0-9._-]+/g, '_') || 'T1';
+          const filename = `${safeFile}.json`;
           const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
           const url = URL.createObjectURL(blob);
           const a = document.createElement('a');
           a.href = url;
-          a.download = 'scara_recorded_sequences.json';
+          a.download = filename;
           a.click();
           URL.revokeObjectURL(url);
           logArm(
             activeArmKey,
-            `[EXPORT] Downloaded scara_recorded_sequences.json (Arm 1: ${arms.arm1.sequence.length} steps, Arm 2: ${arms.arm2.sequence.length} steps).`,
+            `[EXPORT] Downloaded ${filename} (${steps.length} step${steps.length === 1 ? '' : 's'}).`,
             'out'
           );
         }
@@ -6539,14 +6617,29 @@
               const parsed = JSON.parse(reader.result);
               let loadedArm1 = null;
               let loadedArm2 = null;
-              if (Array.isArray(parsed)) {
-                if (activeArmKey === 'arm1') loadedArm1 = parsed;
-                else loadedArm2 = parsed;
+              if (parsed && typeof parsed === 'object' && Array.isArray(parsed.steps)) {
+                if (typeof parsed.name === 'string' && parsed.name.trim()) lastSeqExportName = parsed.name.trim();
+                loadedArm1 = parsed.steps.map((st, idx) =>
+                  sanitizeImportedStep(st?.arm1 || {}, 'arm1', st?.label || `Step ${idx + 1}`, st?.dwellMs ?? 400)
+                );
+                loadedArm2 = parsed.steps.map((st, idx) =>
+                  sanitizeImportedStep(st?.arm2 || {}, 'arm2', st?.label || `Step ${idx + 1}`, st?.dwellMs ?? 400)
+                );
+              } else if (Array.isArray(parsed)) {
+                const mapped = parsed.map((s, idx) => sanitizeImportedStep(s, activeArmKey, `Step ${idx + 1}`, 400));
+                if (activeArmKey === 'arm1') loadedArm1 = mapped;
+                else loadedArm2 = mapped;
               } else if (parsed && typeof parsed === 'object') {
-                if (Array.isArray(parsed.arm1?.steps)) loadedArm1 = parsed.arm1.steps;
-                else if (Array.isArray(parsed.arm1Seq)) loadedArm1 = parsed.arm1Seq;
-                if (Array.isArray(parsed.arm2?.steps)) loadedArm2 = parsed.arm2.steps;
-                else if (Array.isArray(parsed.arm2Seq)) loadedArm2 = parsed.arm2Seq;
+                if (Array.isArray(parsed.arm1?.steps)) {
+                  loadedArm1 = parsed.arm1.steps.map((s, idx) => sanitizeImportedStep(s, 'arm1', `Step ${idx + 1}`, 400));
+                } else if (Array.isArray(parsed.arm1Seq)) {
+                  loadedArm1 = parsed.arm1Seq.map((s, idx) => sanitizeImportedStep(s, 'arm1', `Step ${idx + 1}`, 400));
+                }
+                if (Array.isArray(parsed.arm2?.steps)) {
+                  loadedArm2 = parsed.arm2.steps.map((s, idx) => sanitizeImportedStep(s, 'arm2', `Step ${idx + 1}`, 400));
+                } else if (Array.isArray(parsed.arm2Seq)) {
+                  loadedArm2 = parsed.arm2Seq.map((s, idx) => sanitizeImportedStep(s, 'arm2', `Step ${idx + 1}`, 400));
+                }
               }
               if (loadedArm1 === null && loadedArm2 === null) {
                 throw new Error('No recognizable step arrays found');
@@ -6556,8 +6649,8 @@
               stopSimPlayback('arm2');
               clearSimResumeState();
               editingStepIndex = -1;
-              if (loadedArm1 !== null) arms.arm1.sequence = loadedArm1.map((s) => sanitizeImportedStep(s, 'arm1'));
-              if (loadedArm2 !== null) arms.arm2.sequence = loadedArm2.map((s) => sanitizeImportedStep(s, 'arm2'));
+              if (loadedArm1 !== null) arms.arm1.sequence = loadedArm1;
+              if (loadedArm2 !== null) arms.arm2.sequence = loadedArm2;
               if ([1, 2, 3].includes(parsed?.batteryCount)) batteryCount = parsed.batteryCount;
               persistAll();
               syncManualEditorState();
@@ -6566,7 +6659,7 @@
               syncOperationUI();
               logArm(
                 activeArmKey,
-                `[IMPORT] Loaded JSON sequences (Arm 1: ${arms.arm1.sequence.length} steps, Arm 2: ${arms.arm2.sequence.length} steps).`,
+                `[IMPORT] Loaded "${lastSeqExportName}" (Arm 1: ${arms.arm1.sequence.length} steps, Arm 2: ${arms.arm2.sequence.length} steps).`,
                 'out'
               );
             } catch (err) {
