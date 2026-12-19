@@ -2452,6 +2452,11 @@
               <button class="btn btn-success btn-sm" id="btnApplyEsp32" onclick="pushSequenceToEsp32(activeArmKey)"
                 title="Upload config & sequence and save to ESP32 Flash">Apply &amp; Save to ESP32</button>
               <button class="btn btn-sm" onclick="openExportModal()">Export C++</button>
+              <button class="btn btn-sm" id="btnExportSeqJson" onclick="exportSequencesJson()"
+                title="Download all recorded steps for Arm 1 &amp; Arm 2 as a JSON file">Export JSON</button>
+              <button class="btn btn-sm" id="btnImportSeqJson" onclick="document.getElementById('importSeqFile').click()"
+                title="Import recorded steps from a JSON file">Import JSON</button>
+              <input type="file" id="importSeqFile" accept=".json,application/json" style="display:none;">
             </div>
           </div>
 
@@ -6465,6 +6470,112 @@
             closeExportModal();
           });
         }
+
+        function sanitizeImportedStep(raw, armKey) {
+          const arm = arms[armKey];
+          const src = (raw && typeof raw === 'object') ? raw : {};
+          const zMmRaw = Number.isFinite(Number(src.zMm))
+            ? Number(src.zMm)
+            : (Number.isFinite(Number(src.zCm)) ? Number(src.zCm) * 10 : arm.zMaxMm);
+          const base = Math.max(0, Math.min(arm.baseMax, Number.isFinite(Number(src.base)) ? Number(src.base) : 0));
+          const zMm = Math.max(arm.zMinMm, Math.min(arm.zMaxMm, zMmRaw));
+          const elbow = Math.max(0, Math.min(180, Number.isFinite(Number(src.elbow)) ? Number(src.elbow) : 90));
+          const tool = Math.max(0, Math.min(180, Number.isFinite(Number(src.tool)) ? Number(src.tool) : 90));
+          const dwell = Math.max(0, Number.isFinite(Number(src.dwell)) ? Math.round(Number(src.dwell)) : 400);
+          const weldMsRaw = armKey === 'arm2'
+            ? (Number.isFinite(Number(src.weldMs)) ? Math.round(Number(src.weldMs)) : (src.weld ? 45 : 0))
+            : 0;
+          const weldMs = weldMsRaw > 0 ? Math.max(10, Math.min(120, weldMsRaw)) : 0;
+          return {
+            ...src,
+            label: (typeof src.label === 'string' && src.label.trim()) ? src.label.trim() : 'Imported Step',
+            base: parseFloat(base.toFixed(1)),
+            zMm: parseFloat(zMm.toFixed(1)),
+            elbow: parseFloat(elbow.toFixed(1)),
+            tool: parseFloat(tool.toFixed(1)),
+            dwell,
+            weldMs,
+            weld: weldMs > 0
+          };
+        }
+
+        function exportSequencesJson() {
+          const payload = {
+            format: 'dual-scara-sequences-v1',
+            exportedAt: new Date().toISOString(),
+            batteryCount,
+            activeArm: activeArmKey,
+            arm1: {
+              label: arms.arm1.label,
+              stepCount: arms.arm1.sequence.length,
+              steps: arms.arm1.sequence
+            },
+            arm2: {
+              label: arms.arm2.label,
+              stepCount: arms.arm2.sequence.length,
+              steps: arms.arm2.sequence
+            }
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'scara_recorded_sequences.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          logArm(
+            activeArmKey,
+            `[EXPORT] Downloaded scara_recorded_sequences.json (Arm 1: ${arms.arm1.sequence.length} steps, Arm 2: ${arms.arm2.sequence.length} steps).`,
+            'out'
+          );
+        }
+
+        document.getElementById('importSeqFile').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              let loadedArm1 = null;
+              let loadedArm2 = null;
+              if (Array.isArray(parsed)) {
+                if (activeArmKey === 'arm1') loadedArm1 = parsed;
+                else loadedArm2 = parsed;
+              } else if (parsed && typeof parsed === 'object') {
+                if (Array.isArray(parsed.arm1?.steps)) loadedArm1 = parsed.arm1.steps;
+                else if (Array.isArray(parsed.arm1Seq)) loadedArm1 = parsed.arm1Seq;
+                if (Array.isArray(parsed.arm2?.steps)) loadedArm2 = parsed.arm2.steps;
+                else if (Array.isArray(parsed.arm2Seq)) loadedArm2 = parsed.arm2Seq;
+              }
+              if (loadedArm1 === null && loadedArm2 === null) {
+                throw new Error('No recognizable step arrays found');
+              }
+              stopDualCycleSim();
+              stopSimPlayback('arm1');
+              stopSimPlayback('arm2');
+              clearSimResumeState();
+              editingStepIndex = -1;
+              if (loadedArm1 !== null) arms.arm1.sequence = loadedArm1.map((s) => sanitizeImportedStep(s, 'arm1'));
+              if (loadedArm2 !== null) arms.arm2.sequence = loadedArm2.map((s) => sanitizeImportedStep(s, 'arm2'));
+              if ([1, 2, 3].includes(parsed?.batteryCount)) batteryCount = parsed.batteryCount;
+              persistAll();
+              syncManualEditorState();
+              renderSequenceTable();
+              syncActiveArmUI();
+              syncOperationUI();
+              logArm(
+                activeArmKey,
+                `[IMPORT] Loaded JSON sequences (Arm 1: ${arms.arm1.sequence.length} steps, Arm 2: ${arms.arm2.sequence.length} steps).`,
+                'out'
+              );
+            } catch (err) {
+              alert('Invalid sequence JSON file.');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
 
         // ========================================================================
         // TAB 2: Interactive 2D Floorplan & Workspace Validation
