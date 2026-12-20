@@ -16,8 +16,8 @@ A dual-arm 4-axis hybrid SCARA robotic workstation powered by dual ESP32 control
 | [`web/`](./web/) | Self-contained WebGL 3D Web Serial Control Studio (`index.html`), served statically on Vercel over HTTPS |
 | [`firmware/AppCalibTest/`](./firmware/AppCalibTest/) | Main ESP32 dual-arm calibration, ESP-NOW sync & sequence controller (`AppCalibTest.ino`, `CalibSequences.h`) |
 | [`firmware/DRV8825_StepperBench/`](./firmware/DRV8825_StepperBench/) | Standalone DRV8825 NEMA 17 stepper diagnostic & microstepping test bench (`DRV8825_StepperBench.ino`) |
-| [`3d design/`](./3d%20design/) | SolidWorks assemblies, `.STEP`, and `.STL` CAD models |
-| [`simulations/`](./simulations/) | CoppeliaSim & MATLAB/Simulink dynamic and kinematic models |
+| [`3d design/`](./3d%20design/) | SolidWorks assemblies & parts (`solidworks/`) and CAD automation scripts/renders (`sw_tools/`) |
+| [`simulations/`](./simulations/) | CoppeliaSim scenes & Lua controller (`coppeliasim/`), MATLAB/Simulink dynamic model & STEP files (`matlab_simulink/`), and motor sizing spreadsheets (`motor_sizing/`) |
 | [`weekly reports/`](./weekly%20reports/) | Weekly engineering progress reports and documentation |
 | [`datasheets/`](./datasheets/) | Hardware component datasheets and wiring references |
 

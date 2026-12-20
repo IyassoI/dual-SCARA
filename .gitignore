@@ -16,3 +16,27 @@ ehthumbs.db
 *.log
 build/
 .vercel/
+
+# SolidWorks lock files & regenerable FEA solver scratch files
+~$*
+*.CWR
+*.ELF
+*.GEN
+*.BD2
+*.BDF
+*.BMC
+*.DSP
+*.IDA
+*.LDS
+*.MAS
+*.MFC
+*.OUT
+*.SL3
+*.SL4
+*.STG
+PerformanceLog.txt
+
+# MATLAB / Simulink caches & autosaves
+slprj/
+*.slxc
+*.autosave
