@@ -1,0 +1,1031 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-12T00:03:26",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning"
+    ],
+    "kicad_version": "10.0.8",
+    "schematic_parity": [],
+    "source": "01_SCARA_Arm_PCB.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Rectangle on Edge.Cuts",
+                    "pos": {
+                        "x": 73.0,
+                        "y": 34.5
+                    },
+                    "uuid": "d48d0885-a790-4816-9200-c96ea53dba77"
+                },
+                {
+                    "description": "Reference field of H2",
+                    "pos": {
+                        "x": 196.0,
+                        "y": 35.0
+                    },
+                    "uuid": "602c6cf2-5de4-4e5b-adc9-561f96246377"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Rectangle on Edge.Cuts",
+                    "pos": {
+                        "x": 73.0,
+                        "y": 34.5
+                    },
+                    "uuid": "d48d0885-a790-4816-9200-c96ea53dba77"
+                },
+                {
+                    "description": "Reference field of H1",
+                    "pos": {
+                        "x": 78.0,
+                        "y": 35.0
+                    },
+                    "uuid": "d3473a70-2a00-4523-92a5-efa34c95d2cf"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint R_FE",
+                    "pos": {
+                        "x": 159.0,
+                        "y": 115.5
+                    },
+                    "uuid": "09b4a467-97d1-4812-880b-d82782c64d01"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint J_SRV2",
+                    "pos": {
+                        "x": 161.0,
+                        "y": 45.5
+                    },
+                    "uuid": "20a9a324-c0b1-44de-a739-e41ca0162b98"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint JMP3",
+                    "pos": {
+                        "x": 145.66,
+                        "y": 107.0
+                    },
+                    "uuid": "330ad7d5-07fc-46eb-a6c1-35229c5e3bbb"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint J_PWR_IN",
+                    "pos": {
+                        "x": 121.0,
+                        "y": 130.5
+                    },
+                    "uuid": "33edfe69-6f24-40f7-9e74-fb522e341bed"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint J_LIM_BASE",
+                    "pos": {
+                        "x": 188.0,
+                        "y": 130.5
+                    },
+                    "uuid": "3bd22a8a-e10d-48da-a828-64898caba16a"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint R_FB",
+                    "pos": {
+                        "x": 180.0,
+                        "y": 98.5
+                    },
+                    "uuid": "3c59cc58-7ef8-4bb5-bc04-2d4641c9375c"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint SW_MS2",
+                    "pos": {
+                        "x": 106.2,
+                        "y": 71.66
+                    },
+                    "uuid": "50cacf09-ce03-4851-ae03-c85c5b455be3"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C_M1",
+                    "pos": {
+                        "x": 110.6,
+                        "y": 128.5
+                    },
+                    "uuid": "5fb77f1f-67ac-42b2-94cd-9b3baff9c98c"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C_FB",
+                    "pos": {
+                        "x": 180.0,
+                        "y": 103.5
+                    },
+                    "uuid": "6795a799-0298-456a-9299-4c6830c35629"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint U_DRV2",
+                    "pos": {
+                        "x": 89.0,
+                        "y": 61.5
+                    },
+                    "uuid": "683593ef-679e-44a4-aeab-cc24c5f3d240"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint H4",
+                    "pos": {
+                        "x": 196.0,
+                        "y": 137.5
+                    },
+                    "uuid": "6cf05eb2-4544-4313-a624-3707d6a1755c"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C_FE",
+                    "pos": {
+                        "x": 169.16,
+                        "y": 120.5
+                    },
+                    "uuid": "77176daa-2038-4231-b2b8-83d81b7a682f"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint J_SRV1",
+                    "pos": {
+                        "x": 174.0,
+                        "y": 45.5
+                    },
+                    "uuid": "7986ed1a-b244-445c-94e4-781904e43f06"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint H2",
+                    "pos": {
+                        "x": 196.0,
+                        "y": 39.5
+                    },
+                    "uuid": "870ec073-dae0-419b-b0c2-dacf3301cfe7"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint R_EN2",
+                    "pos": {
+                        "x": 117.2,
+                        "y": 79.28
+                    },
+                    "uuid": "894ffc15-a4fd-4629-9411-a7a7feb8d6d1"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint F_SRV",
+                    "pos": {
+                        "x": 174.0,
+                        "y": 102.5
+                    },
+                    "uuid": "8d61a26f-2503-4906-a9b7-4be8c03d9bfe"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint J_LIM_Z",
+                    "pos": {
+                        "x": 188.0,
+                        "y": 45.5
+                    },
+                    "uuid": "98aad8fe-7e0a-4f51-af0f-dd94a4be4222"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint JMP1",
+                    "pos": {
+                        "x": 117.2,
+                        "y": 86.44
+                    },
+                    "uuid": "9f7f36f0-da8a-4335-8ad0-9f0a605d000f"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint J_M_BASE",
+                    "pos": {
+                        "x": 85.0,
+                        "y": 130.5
+                    },
+                    "uuid": "a08aedd9-8d39-4351-afac-f8bf32347fb2"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint R_EN1",
+                    "pos": {
+                        "x": 117.2,
+                        "y": 112.82
+                    },
+                    "uuid": "b084d333-530e-4699-b4d2-ccd13a079947"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint U_DRV1",
+                    "pos": {
+                        "x": 89.0,
+                        "y": 92.5
+                    },
+                    "uuid": "be54afad-fe33-4531-a805-131f01c64efc"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint SW_MS1",
+                    "pos": {
+                        "x": 106.2,
+                        "y": 102.66
+                    },
+                    "uuid": "cdf89f11-87b1-46bb-9bef-397097502f6a"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C_FZ",
+                    "pos": {
+                        "x": 180.0,
+                        "y": 88.9
+                    },
+                    "uuid": "d2f1d423-7183-41ed-be17-8628d0bb2fea"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C_M2",
+                    "pos": {
+                        "x": 95.35,
+                        "y": 85.9
+                    },
+                    "uuid": "d362fe17-ca12-4a00-8e5c-f1bf11b8d997"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint U_ESP32",
+                    "pos": {
+                        "x": 127.0,
+                        "y": 61.04
+                    },
+                    "uuid": "e061da2e-537f-4798-a404-2e9b04e3a897"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint H1",
+                    "pos": {
+                        "x": 78.0,
+                        "y": 39.5
+                    },
+                    "uuid": "e3bd7495-84cf-4405-9df1-e444c1256786"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint JMP2",
+                    "pos": {
+                        "x": 117.2,
+                        "y": 100.12
+                    },
+                    "uuid": "e46e68e7-a1ab-47fa-81ba-cabe4f3c56fd"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint J_M_Z",
+                    "pos": {
+                        "x": 85.0,
+                        "y": 45.5
+                    },
+                    "uuid": "eb1152b9-f809-454a-bd58-4bafdc84a0bf"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint R_FZ",
+                    "pos": {
+                        "x": 180.0,
+                        "y": 83.9
+                    },
+                    "uuid": "ec8506e2-de01-4482-bd2e-cf9613a9f321"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint F_12V",
+                    "pos": {
+                        "x": 121.0,
+                        "y": 120.0
+                    },
+                    "uuid": "ed05be57-6149-4656-a159-4f7cd07e7c12"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint H3",
+                    "pos": {
+                        "x": 78.0,
+                        "y": 137.5
+                    },
+                    "uuid": "f76a3040-2f25-4e3b-bdc1-77bc3510d787"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of F_SRV",
+                    "pos": {
+                        "x": 167.0,
+                        "y": 99.5
+                    },
+                    "uuid": "55b87b3a-82c3-4d35-b851-4667b868fdaf"
+                },
+                {
+                    "description": "Rectangle of F_SRV on F.Silkscreen",
+                    "pos": {
+                        "x": 169.25,
+                        "y": 79.25
+                    },
+                    "uuid": "bf7089c2-2407-414b-9873-04f967b51821"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Rectangle of F_SRV on F.Silkscreen",
+                    "pos": {
+                        "x": 169.25,
+                        "y": 79.25
+                    },
+                    "uuid": "bf7089c2-2407-414b-9873-04f967b51821"
+                },
+                {
+                    "description": "Rectangle of C_FZ on F.Silkscreen",
+                    "pos": {
+                        "x": 178.75,
+                        "y": 88.9
+                    },
+                    "uuid": "de359e68-01f1-432a-b1b7-ee1593e9c991"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Rectangle of U_ESP32 on F.Silkscreen",
+                    "pos": {
+                        "x": 125.2,
+                        "y": 52.0
+                    },
+                    "uuid": "ebe484fa-a595-4338-a0bc-be029bb8e0ab"
+                },
+                {
+                    "description": "Segment of JMP2 on F.Silkscreen",
+                    "pos": {
+                        "x": 117.2,
+                        "y": 100.12
+                    },
+                    "uuid": "fff0730d-0fad-4c8e-83c7-ab236384e568"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Circle of C_M2 on F.Silkscreen",
+                    "pos": {
+                        "x": 92.85,
+                        "y": 85.9
+                    },
+                    "uuid": "6d8124d0-9e1b-44d6-a0d1-21181f87a79e"
+                },
+                {
+                    "description": "Reference field of U_DRV1",
+                    "pos": {
+                        "x": 95.35,
+                        "y": 89.0
+                    },
+                    "uuid": "d9490b4f-9fec-4491-b7e7-86b28b479459"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Rectangle of F_SRV on F.Silkscreen",
+                    "pos": {
+                        "x": 169.25,
+                        "y": 79.25
+                    },
+                    "uuid": "bf7089c2-2407-414b-9873-04f967b51821"
+                },
+                {
+                    "description": "PTH pad 1 [+5V_SRV_IN] of F_SRV",
+                    "pos": {
+                        "x": 174.0,
+                        "y": 102.5
+                    },
+                    "uuid": "0e93db12-109a-402a-b8f0-1d9a7059249b"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Rectangle of F_SRV on F.Silkscreen",
+                    "pos": {
+                        "x": 169.25,
+                        "y": 79.25
+                    },
+                    "uuid": "bf7089c2-2407-414b-9873-04f967b51821"
+                },
+                {
+                    "description": "PTH pad 2 [+5V_SRV_F] of F_SRV",
+                    "pos": {
+                        "x": 174.0,
+                        "y": 80.0
+                    },
+                    "uuid": "1423e21c-8248-43e4-bf95-1746f1d5683f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Rectangle of C_FZ on F.Silkscreen",
+                    "pos": {
+                        "x": 178.75,
+                        "y": 88.9
+                    },
+                    "uuid": "de359e68-01f1-432a-b1b7-ee1593e9c991"
+                },
+                {
+                    "description": "PTH pad 1 [LIM_Z_F] of C_FZ",
+                    "pos": {
+                        "x": 180.0,
+                        "y": 88.9
+                    },
+                    "uuid": "6669fbdd-957f-461c-9af1-86fa9e3f1664"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Rectangle of C_FZ on F.Silkscreen",
+                    "pos": {
+                        "x": 178.75,
+                        "y": 88.9
+                    },
+                    "uuid": "de359e68-01f1-432a-b1b7-ee1593e9c991"
+                },
+                {
+                    "description": "PTH pad 2 [GND] of C_FZ",
+                    "pos": {
+                        "x": 180.0,
+                        "y": 93.9
+                    },
+                    "uuid": "fe305369-041d-4cac-81c4-333eb3ff93d2"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of JMP3 on F.Silkscreen",
+                    "pos": {
+                        "x": 145.66,
+                        "y": 107.0
+                    },
+                    "uuid": "31647c3b-97d9-4e44-b5ce-89655679d27e"
+                },
+                {
+                    "description": "PTH pad 1 [ESTOP_F1] of JMP3",
+                    "pos": {
+                        "x": 145.66,
+                        "y": 107.0
+                    },
+                    "uuid": "19ff5831-06eb-483f-b499-ad0a8abe0867"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of JMP3 on F.Silkscreen",
+                    "pos": {
+                        "x": 145.66,
+                        "y": 107.0
+                    },
+                    "uuid": "31647c3b-97d9-4e44-b5ce-89655679d27e"
+                },
+                {
+                    "description": "PTH pad 2 [ESTOP_F3] of JMP3",
+                    "pos": {
+                        "x": 135.5,
+                        "y": 107.0
+                    },
+                    "uuid": "cd3aafd6-9248-4e84-bd28-c51806d9071c"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Rectangle of U_ESP32 on F.Silkscreen",
+                    "pos": {
+                        "x": 125.2,
+                        "y": 52.0
+                    },
+                    "uuid": "ebe484fa-a595-4338-a0bc-be029bb8e0ab"
+                },
+                {
+                    "description": "PTH pad 2 [EN2_B] of JMP1",
+                    "pos": {
+                        "x": 124.2,
+                        "y": 86.44
+                    },
+                    "uuid": "aee19759-397e-4066-8aa9-c88332aa3733"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of JMP2 on F.Silkscreen",
+                    "pos": {
+                        "x": 117.2,
+                        "y": 100.12
+                    },
+                    "uuid": "fff0730d-0fad-4c8e-83c7-ab236384e568"
+                },
+                {
+                    "description": "PTH pad 1 [3V3_D1] of JMP2",
+                    "pos": {
+                        "x": 117.2,
+                        "y": 100.12
+                    },
+                    "uuid": "6830cac7-05b5-4a0e-8ee4-7c24e3bc4e1f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of JMP2 on F.Silkscreen",
+                    "pos": {
+                        "x": 117.2,
+                        "y": 100.12
+                    },
+                    "uuid": "fff0730d-0fad-4c8e-83c7-ab236384e568"
+                },
+                {
+                    "description": "PTH pad 2 [3V3] of JMP2",
+                    "pos": {
+                        "x": 139.5,
+                        "y": 100.12
+                    },
+                    "uuid": "55a62ed2-e1b6-4058-bfd2-f99b8292f899"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of JMP1 on F.Silkscreen",
+                    "pos": {
+                        "x": 117.2,
+                        "y": 86.44
+                    },
+                    "uuid": "d31e336c-8ced-4310-aac5-210725ff845c"
+                },
+                {
+                    "description": "PTH pad 1 [EN2_A] of JMP1",
+                    "pos": {
+                        "x": 117.2,
+                        "y": 86.44
+                    },
+                    "uuid": "a8a4e959-162f-463e-818b-c9deb9cc53b7"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of JMP1 on F.Silkscreen",
+                    "pos": {
+                        "x": 117.2,
+                        "y": 86.44
+                    },
+                    "uuid": "d31e336c-8ced-4310-aac5-210725ff845c"
+                },
+                {
+                    "description": "PTH pad 2 [EN2_B] of JMP1",
+                    "pos": {
+                        "x": 124.2,
+                        "y": 86.44
+                    },
+                    "uuid": "aee19759-397e-4066-8aa9-c88332aa3733"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Rectangle of C_FB on F.Silkscreen",
+                    "pos": {
+                        "x": 178.75,
+                        "y": 103.5
+                    },
+                    "uuid": "ee99011b-5745-4b95-8f3b-b392c75fe8f1"
+                },
+                {
+                    "description": "PTH pad 1 [LIM_B_F] of C_FB",
+                    "pos": {
+                        "x": 180.0,
+                        "y": 103.5
+                    },
+                    "uuid": "59a6bb74-009b-4344-98e8-43a0d5558a9f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Rectangle of C_FB on F.Silkscreen",
+                    "pos": {
+                        "x": 178.75,
+                        "y": 103.5
+                    },
+                    "uuid": "ee99011b-5745-4b95-8f3b-b392c75fe8f1"
+                },
+                {
+                    "description": "PTH pad 2 [GND] of C_FB",
+                    "pos": {
+                        "x": 180.0,
+                        "y": 108.5
+                    },
+                    "uuid": "b04e7f96-148a-4c7d-9abc-568d9776eda7"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Rectangle of C_FE on F.Silkscreen",
+                    "pos": {
+                        "x": 167.91,
+                        "y": 120.5
+                    },
+                    "uuid": "a63a121f-b5ff-4361-876a-fc17844c466b"
+                },
+                {
+                    "description": "PTH pad 1 [ESTOP_F1] of C_FE",
+                    "pos": {
+                        "x": 169.16,
+                        "y": 120.5
+                    },
+                    "uuid": "f405c4e2-8b80-42e6-9130-6d3b9a95604a"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Rectangle of C_FE on F.Silkscreen",
+                    "pos": {
+                        "x": 167.91,
+                        "y": 120.5
+                    },
+                    "uuid": "a63a121f-b5ff-4361-876a-fc17844c466b"
+                },
+                {
+                    "description": "PTH pad 2 [GND] of C_FE",
+                    "pos": {
+                        "x": 169.16,
+                        "y": 125.5
+                    },
+                    "uuid": "b1b573a8-f571-4086-a328-a1ad15b388f2"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Rectangle of F_12V on F.Silkscreen",
+                    "pos": {
+                        "x": 97.75,
+                        "y": 115.25
+                    },
+                    "uuid": "be6e0119-2c70-4d11-8ed0-af06760de513"
+                },
+                {
+                    "description": "PTH pad 1 [+12V_IN] of F_12V",
+                    "pos": {
+                        "x": 121.0,
+                        "y": 120.0
+                    },
+                    "uuid": "e7dce2ca-f7ac-40f5-a1ca-8b2f61c76239"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Rectangle of F_12V on F.Silkscreen",
+                    "pos": {
+                        "x": 97.75,
+                        "y": 115.25
+                    },
+                    "uuid": "be6e0119-2c70-4d11-8ed0-af06760de513"
+                },
+                {
+                    "description": "PTH pad 2 [+12V_VMOT] of F_12V",
+                    "pos": {
+                        "x": 98.5,
+                        "y": 120.0
+                    },
+                    "uuid": "59052177-b2ce-4a5a-9c44-8f8b0cb96ef9"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        }
+    ]
+}

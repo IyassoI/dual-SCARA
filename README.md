@@ -17,6 +17,8 @@ A dual-arm 4-axis hybrid SCARA robotic workstation powered by dual ESP32 control
 | [`firmware/AppCalibTest/`](./firmware/AppCalibTest/) | Main ESP32 dual-arm calibration, ESP-NOW sync & sequence controller (`AppCalibTest.ino`, `CalibSequences.h`) |
 | [`firmware/DRV8825_StepperBench/`](./firmware/DRV8825_StepperBench/) | Standalone DRV8825 NEMA 17 stepper diagnostic & microstepping test bench (`DRV8825_StepperBench.ino`) |
 | [`3d design/`](./3d%20design/) | SolidWorks assemblies & parts (`solidworks/`) and CAD automation scripts/renders (`sw_tools/`) |
+| [`pcb design/`](./pcb%20design/) | KiCad schematics, PCB layouts, Gerbers, assembly/etch PDFs, previews, and DRC reports (`01_SCARA_Arm_PCB`, `02_Power_EStop_Charger_PCB`, `03_Spot_Welder_CapBank_PCB`) |
+| [`bom/`](./bom/) | Complete Bill of Materials spreadsheet (`Dual-Arm SCARA & DIY Spot Welder BOM.xlsx`) |
 | [`simulations/`](./simulations/) | CoppeliaSim scenes & Lua controller (`coppeliasim/`), MATLAB/Simulink dynamic model & STEP files (`matlab_simulink/`), and motor sizing spreadsheets (`motor_sizing/`) |
 | [`weekly reports/`](./weekly%20reports/) | Weekly engineering progress reports and documentation |
 | [`datasheets/`](./datasheets/) | Hardware component datasheets and wiring references |

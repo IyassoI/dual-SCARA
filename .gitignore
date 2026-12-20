@@ -40,3 +40,6 @@ PerformanceLog.txt
 slprj/
 *.slxc
 *.autosave
+
+# KiCad local history
+.history/

@@ -1,0 +1,1470 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-10T14:54:12",
+    "ignored_checks": [
+        {
+            "description": "Footprint has no courtyard defined",
+            "key": "missing_courtyard"
+        },
+        {
+            "description": "Track endpoint not centered on via",
+            "key": "track_not_centered_on_via"
+        },
+        {
+            "description": "Tuning profile track geometries",
+            "key": "tuning_profile_track_geometries"
+        },
+        {
+            "description": "Footprint doesn't match symbol's footprint filters",
+            "key": "footprint_filters_mismatch"
+        },
+        {
+            "description": "Footprint component type doesn't match footprint pads",
+            "key": "footprint_type_mismatch"
+        }
+    ],
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "10.0.8",
+    "schematic_parity": [],
+    "source": "03_Spot_Welder_CapBank_PCB.kicad_pcb",
+    "unconnected_items": [],
+    "violations": [
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Rectangle on Edge.Cuts",
+                    "pos": {
+                        "x": 0.0,
+                        "y": 0.0
+                    },
+                    "uuid": "cce4a1f3-2a14-43ec-862e-5bc0e2d274e0"
+                },
+                {
+                    "description": "Reference field of H1",
+                    "pos": {
+                        "x": 5.0,
+                        "y": 0.5
+                    },
+                    "uuid": "2951cd11-0b38-4778-ad51-d22eca189e0d"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Rectangle on Edge.Cuts",
+                    "pos": {
+                        "x": 0.0,
+                        "y": 0.0
+                    },
+                    "uuid": "cce4a1f3-2a14-43ec-862e-5bc0e2d274e0"
+                },
+                {
+                    "description": "Reference field of H2",
+                    "pos": {
+                        "x": 251.0,
+                        "y": 0.5
+                    },
+                    "uuid": "cc7da658-526f-43f9-848b-5df525f73f12"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint H1",
+                    "pos": {
+                        "x": 5.0,
+                        "y": 5.0
+                    },
+                    "uuid": "27937f13-0686-4bac-9537-72cf91e97ccf"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint H2",
+                    "pos": {
+                        "x": 251.0,
+                        "y": 5.0
+                    },
+                    "uuid": "051187e4-4f22-4997-9850-043f918eaedd"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint H3",
+                    "pos": {
+                        "x": 5.0,
+                        "y": 69.0
+                    },
+                    "uuid": "c5855cf4-82e5-4b4a-b3e0-e6337124de52"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint H4",
+                    "pos": {
+                        "x": 251.0,
+                        "y": 69.0
+                    },
+                    "uuid": "201d5344-c4fe-4a1c-9f69-50b75a0b6d1b"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C1",
+                    "pos": {
+                        "x": 32.0,
+                        "y": 21.5
+                    },
+                    "uuid": "2bd78a90-6bbd-4196-8296-73f7eaae181f"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C11",
+                    "pos": {
+                        "x": 32.0,
+                        "y": 52.5
+                    },
+                    "uuid": "d57eaedf-3655-4f31-92d1-786fdcd4132a"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C2",
+                    "pos": {
+                        "x": 51.0,
+                        "y": 21.5
+                    },
+                    "uuid": "9f59d81a-90fa-4b81-bed0-f7682d524744"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C12",
+                    "pos": {
+                        "x": 51.0,
+                        "y": 52.5
+                    },
+                    "uuid": "f08e3358-3bf9-48e5-bf99-3d8915aa333d"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C3",
+                    "pos": {
+                        "x": 70.0,
+                        "y": 21.5
+                    },
+                    "uuid": "9374065f-6a1b-4d21-aa3f-fd6888b2fc87"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C13",
+                    "pos": {
+                        "x": 70.0,
+                        "y": 52.5
+                    },
+                    "uuid": "a9c4606f-2f90-40ed-bb80-ef1f68be2617"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C4",
+                    "pos": {
+                        "x": 89.0,
+                        "y": 21.5
+                    },
+                    "uuid": "d03cc063-04ee-4fdc-a877-c6e7a5f88233"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C14",
+                    "pos": {
+                        "x": 89.0,
+                        "y": 52.5
+                    },
+                    "uuid": "2718be11-987c-48f7-ab7e-30316f843b0e"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C5",
+                    "pos": {
+                        "x": 108.0,
+                        "y": 21.5
+                    },
+                    "uuid": "120bc553-3ce2-454d-9f6e-ac6eb41fcde1"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C15",
+                    "pos": {
+                        "x": 108.0,
+                        "y": 52.5
+                    },
+                    "uuid": "a7c55040-563a-429e-8fa7-15aa6eb56045"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C6",
+                    "pos": {
+                        "x": 127.0,
+                        "y": 21.5
+                    },
+                    "uuid": "3655e4b1-5868-4672-8808-1e7ec9a86307"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C16",
+                    "pos": {
+                        "x": 127.0,
+                        "y": 52.5
+                    },
+                    "uuid": "439865d4-68d2-4366-bc66-4321e208f210"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C7",
+                    "pos": {
+                        "x": 146.0,
+                        "y": 21.5
+                    },
+                    "uuid": "4135df56-e072-448c-add0-ea06b0df424a"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C17",
+                    "pos": {
+                        "x": 146.0,
+                        "y": 52.5
+                    },
+                    "uuid": "096fa145-45f4-4f4b-8735-ba19bbdd0187"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C8",
+                    "pos": {
+                        "x": 165.0,
+                        "y": 21.5
+                    },
+                    "uuid": "3f0a163e-67b8-4b02-9a0b-8da376e04e14"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C18",
+                    "pos": {
+                        "x": 165.0,
+                        "y": 52.5
+                    },
+                    "uuid": "894b4228-b584-4121-b171-8d68c5d40508"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C9",
+                    "pos": {
+                        "x": 184.0,
+                        "y": 21.5
+                    },
+                    "uuid": "28e3a0cf-8b7f-4e83-80b7-bd970b97ea20"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C19",
+                    "pos": {
+                        "x": 184.0,
+                        "y": 52.5
+                    },
+                    "uuid": "03c148c8-9d48-4f8e-83b5-e624399bd113"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C10",
+                    "pos": {
+                        "x": 203.0,
+                        "y": 21.5
+                    },
+                    "uuid": "41d67cc1-b726-460d-b3dd-f2d8eb6716fa"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint C20",
+                    "pos": {
+                        "x": 203.0,
+                        "y": 52.5
+                    },
+                    "uuid": "caf5ceb6-6f7e-4d23-a74d-c1d2d8c97ca9"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint R_BLEED",
+                    "pos": {
+                        "x": 219.0,
+                        "y": 34.0
+                    },
+                    "uuid": "7bc57739-34e7-410e-bb35-0a27b0d241ad"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint J_CHG",
+                    "pos": {
+                        "x": 15.0,
+                        "y": 14.0
+                    },
+                    "uuid": "7b4dd9fa-6ff6-4bc7-a8fa-da1f4a74f4a9"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint J_WELD_POS",
+                    "pos": {
+                        "x": 240.0,
+                        "y": 36.5
+                    },
+                    "uuid": "69116076-caac-46b3-b020-42a68c627998"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "The current configuration does not include the footprint library 'Custom'",
+            "items": [
+                {
+                    "description": "Footprint J_WELD_NEG",
+                    "pos": {
+                        "x": 240.0,
+                        "y": 60.0
+                    },
+                    "uuid": "fb01cfed-44e5-4240-a4cf-690cd6ae7abc"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_issues"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Reference field of C11",
+                    "pos": {
+                        "x": 32.0,
+                        "y": 64.5
+                    },
+                    "uuid": "322c63bd-00cd-4e4d-b727-b0a6e5e983c3"
+                },
+                {
+                    "description": "Circle of C11 on F.Silkscreen",
+                    "pos": {
+                        "x": 32.0,
+                        "y": 56.25
+                    },
+                    "uuid": "88704e83-ab68-4669-9a07-bf4ea55f65a2"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clearance",
+            "items": [
+                {
+                    "description": "Circle of C12 on F.Silkscreen",
+                    "pos": {
+                        "x": 51.0,
+                        "y": 56.25
+                    },
+                    "uuid": "91081add-5cea-4bfd-9c0e-285f21861ab3"
+                },
+                {
+                    "description": "Reference field of C12",
+                    "pos": {
+                        "x": 51.0,
+                        "y": 64.5
+                    },
+                    "uuid": "f156660e-c276-432c-a141-89a3b361e3a7"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_overlap"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C3 on F.Silkscreen",
+                    "pos": {
+                        "x": 67.8,
+                        "y": 20.0
+                    },
+                    "uuid": "6a9cc469-e919-4a92-a672-99aa4c60e5c2"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C3",
+                    "pos": {
+                        "x": 70.0,
+                        "y": 21.5
+                    },
+                    "uuid": "98f9e16c-019e-4c13-ac60-22f2cb7bb633"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C3 on F.Silkscreen",
+                    "pos": {
+                        "x": 68.4,
+                        "y": 19.4
+                    },
+                    "uuid": "71736a28-6e5d-4e59-ba5e-ecffe4a417be"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C3",
+                    "pos": {
+                        "x": 70.0,
+                        "y": 21.5
+                    },
+                    "uuid": "98f9e16c-019e-4c13-ac60-22f2cb7bb633"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C4 on F.Silkscreen",
+                    "pos": {
+                        "x": 86.8,
+                        "y": 20.0
+                    },
+                    "uuid": "1abd5b6d-c0df-4157-81db-d18398b3124f"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C4",
+                    "pos": {
+                        "x": 89.0,
+                        "y": 21.5
+                    },
+                    "uuid": "1abba5f6-292e-4304-a534-869f587dcda9"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C4 on F.Silkscreen",
+                    "pos": {
+                        "x": 87.4,
+                        "y": 19.4
+                    },
+                    "uuid": "de5d7e3a-2011-4399-b5b9-0e49208eaf4b"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C4",
+                    "pos": {
+                        "x": 89.0,
+                        "y": 21.5
+                    },
+                    "uuid": "1abba5f6-292e-4304-a534-869f587dcda9"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C5 on F.Silkscreen",
+                    "pos": {
+                        "x": 105.8,
+                        "y": 20.0
+                    },
+                    "uuid": "256d0ceb-5055-4315-8c7c-dd1cd670e03f"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C5",
+                    "pos": {
+                        "x": 108.0,
+                        "y": 21.5
+                    },
+                    "uuid": "18fa0288-d5d2-4cad-bffa-5d4caf5e35c6"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C5 on F.Silkscreen",
+                    "pos": {
+                        "x": 106.4,
+                        "y": 19.4
+                    },
+                    "uuid": "1798bf73-c0a9-4f77-8bab-5c1db630242e"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C5",
+                    "pos": {
+                        "x": 108.0,
+                        "y": 21.5
+                    },
+                    "uuid": "18fa0288-d5d2-4cad-bffa-5d4caf5e35c6"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C6 on F.Silkscreen",
+                    "pos": {
+                        "x": 124.8,
+                        "y": 20.0
+                    },
+                    "uuid": "76f8a2d9-1e02-4c4d-97d1-11d9d4c3fadf"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C6",
+                    "pos": {
+                        "x": 127.0,
+                        "y": 21.5
+                    },
+                    "uuid": "d35fb9e6-a2d3-4858-8004-d7e991b2bb16"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C6 on F.Silkscreen",
+                    "pos": {
+                        "x": 125.4,
+                        "y": 19.4
+                    },
+                    "uuid": "c0b4d57b-79b8-4bbb-9fba-429e27ccb77a"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C6",
+                    "pos": {
+                        "x": 127.0,
+                        "y": 21.5
+                    },
+                    "uuid": "d35fb9e6-a2d3-4858-8004-d7e991b2bb16"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C13 on F.Silkscreen",
+                    "pos": {
+                        "x": 67.8,
+                        "y": 51.0
+                    },
+                    "uuid": "20ff8283-7c7e-47f3-b890-3186c75e23bc"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C13",
+                    "pos": {
+                        "x": 70.0,
+                        "y": 52.5
+                    },
+                    "uuid": "659ea4d1-b48e-4229-acff-932cae7ba8f9"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C13 on F.Silkscreen",
+                    "pos": {
+                        "x": 68.4,
+                        "y": 50.4
+                    },
+                    "uuid": "b66318c7-2913-4f7b-9789-b8645cfaae7a"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C13",
+                    "pos": {
+                        "x": 70.0,
+                        "y": 52.5
+                    },
+                    "uuid": "659ea4d1-b48e-4229-acff-932cae7ba8f9"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C14 on F.Silkscreen",
+                    "pos": {
+                        "x": 86.8,
+                        "y": 51.0
+                    },
+                    "uuid": "4c899947-ded6-425e-b2fc-5266aa275cb9"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C14",
+                    "pos": {
+                        "x": 89.0,
+                        "y": 52.5
+                    },
+                    "uuid": "1e3a7bbc-3a1b-435e-b23d-d95916fb1531"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C14 on F.Silkscreen",
+                    "pos": {
+                        "x": 87.4,
+                        "y": 50.4
+                    },
+                    "uuid": "df449dc5-3f98-4842-8492-41fbfe1f0ac3"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C14",
+                    "pos": {
+                        "x": 89.0,
+                        "y": 52.5
+                    },
+                    "uuid": "1e3a7bbc-3a1b-435e-b23d-d95916fb1531"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C15 on F.Silkscreen",
+                    "pos": {
+                        "x": 105.8,
+                        "y": 51.0
+                    },
+                    "uuid": "1366fddc-9305-42c5-a6a1-588bed8da26d"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C15",
+                    "pos": {
+                        "x": 108.0,
+                        "y": 52.5
+                    },
+                    "uuid": "117bab31-b038-4c65-89be-1b70bf4931c6"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C15 on F.Silkscreen",
+                    "pos": {
+                        "x": 106.4,
+                        "y": 50.4
+                    },
+                    "uuid": "da0503dc-8d0f-4346-b4e9-2d58128069df"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C15",
+                    "pos": {
+                        "x": 108.0,
+                        "y": 52.5
+                    },
+                    "uuid": "117bab31-b038-4c65-89be-1b70bf4931c6"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C16 on F.Silkscreen",
+                    "pos": {
+                        "x": 124.8,
+                        "y": 51.0
+                    },
+                    "uuid": "f5a5ec21-3823-471f-8166-fb1f81c874c0"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C16",
+                    "pos": {
+                        "x": 127.0,
+                        "y": 52.5
+                    },
+                    "uuid": "3e275adc-aa06-480f-b50e-574bf46ef289"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C16 on F.Silkscreen",
+                    "pos": {
+                        "x": 125.4,
+                        "y": 50.4
+                    },
+                    "uuid": "3cccdabf-a0f3-47fe-a3ad-af09642789d1"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C16",
+                    "pos": {
+                        "x": 127.0,
+                        "y": 52.5
+                    },
+                    "uuid": "3e275adc-aa06-480f-b50e-574bf46ef289"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C11 on F.Silkscreen",
+                    "pos": {
+                        "x": 29.8,
+                        "y": 51.0
+                    },
+                    "uuid": "79363048-a2ff-438f-b26d-ed94b2c5dc6c"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C11",
+                    "pos": {
+                        "x": 32.0,
+                        "y": 52.5
+                    },
+                    "uuid": "267d6da9-0b71-4fd5-96b0-efc62b3f44b5"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C11 on F.Silkscreen",
+                    "pos": {
+                        "x": 30.4,
+                        "y": 50.4
+                    },
+                    "uuid": "ebfedbb0-2a68-4f2f-92eb-6408b580da9e"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C11",
+                    "pos": {
+                        "x": 32.0,
+                        "y": 52.5
+                    },
+                    "uuid": "267d6da9-0b71-4fd5-96b0-efc62b3f44b5"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C1 on F.Silkscreen",
+                    "pos": {
+                        "x": 29.8,
+                        "y": 20.0
+                    },
+                    "uuid": "7a598da0-4aab-41bd-b592-f185ba15ef1c"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C1",
+                    "pos": {
+                        "x": 32.0,
+                        "y": 21.5
+                    },
+                    "uuid": "a355af25-8bc5-4e96-8311-eabdd26538cf"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C1 on F.Silkscreen",
+                    "pos": {
+                        "x": 30.4,
+                        "y": 19.4
+                    },
+                    "uuid": "c7815adc-a8df-45e1-b303-565f5c5130e9"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C1",
+                    "pos": {
+                        "x": 32.0,
+                        "y": 21.5
+                    },
+                    "uuid": "a355af25-8bc5-4e96-8311-eabdd26538cf"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C2 on F.Silkscreen",
+                    "pos": {
+                        "x": 48.8,
+                        "y": 20.0
+                    },
+                    "uuid": "2e9f8848-7493-482e-90bc-6c1dcc4a587a"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C2",
+                    "pos": {
+                        "x": 51.0,
+                        "y": 21.5
+                    },
+                    "uuid": "110efc58-1ba2-4906-a879-24baaab50a0e"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C2 on F.Silkscreen",
+                    "pos": {
+                        "x": 49.4,
+                        "y": 19.4
+                    },
+                    "uuid": "7c4b1334-0813-4ccb-9998-0cfdd1f3f6df"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C2",
+                    "pos": {
+                        "x": 51.0,
+                        "y": 21.5
+                    },
+                    "uuid": "110efc58-1ba2-4906-a879-24baaab50a0e"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C12 on F.Silkscreen",
+                    "pos": {
+                        "x": 48.8,
+                        "y": 51.0
+                    },
+                    "uuid": "23f1513a-8e2c-421b-8b9b-a076afccf7cf"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C12",
+                    "pos": {
+                        "x": 51.0,
+                        "y": 52.5
+                    },
+                    "uuid": "991e4cc3-036a-4441-8ac8-0e9ce91465b8"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C12 on F.Silkscreen",
+                    "pos": {
+                        "x": 49.4,
+                        "y": 50.4
+                    },
+                    "uuid": "a0f0122e-f491-4cca-897d-ed1370763c0a"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C12",
+                    "pos": {
+                        "x": 51.0,
+                        "y": 52.5
+                    },
+                    "uuid": "991e4cc3-036a-4441-8ac8-0e9ce91465b8"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C7 on F.Silkscreen",
+                    "pos": {
+                        "x": 143.8,
+                        "y": 20.0
+                    },
+                    "uuid": "215e85e2-3b7b-4b28-b6f7-bc6910849ba1"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C7",
+                    "pos": {
+                        "x": 146.0,
+                        "y": 21.5
+                    },
+                    "uuid": "2257b16b-f35b-4963-aff2-8600de008066"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C7 on F.Silkscreen",
+                    "pos": {
+                        "x": 144.4,
+                        "y": 19.4
+                    },
+                    "uuid": "01e75007-6fb7-4bcc-95ff-6897be6c913b"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C7",
+                    "pos": {
+                        "x": 146.0,
+                        "y": 21.5
+                    },
+                    "uuid": "2257b16b-f35b-4963-aff2-8600de008066"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C9 on F.Silkscreen",
+                    "pos": {
+                        "x": 181.8,
+                        "y": 20.0
+                    },
+                    "uuid": "5a5aaca0-f9cf-4415-abe9-014ddd7d65da"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C9",
+                    "pos": {
+                        "x": 184.0,
+                        "y": 21.5
+                    },
+                    "uuid": "48e7c73e-92bf-4391-9469-87381e4c0577"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C9 on F.Silkscreen",
+                    "pos": {
+                        "x": 182.4,
+                        "y": 19.4
+                    },
+                    "uuid": "01598e4f-d28c-4a17-a9a6-b1334b3ef776"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C9",
+                    "pos": {
+                        "x": 184.0,
+                        "y": 21.5
+                    },
+                    "uuid": "48e7c73e-92bf-4391-9469-87381e4c0577"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C8 on F.Silkscreen",
+                    "pos": {
+                        "x": 162.8,
+                        "y": 20.0
+                    },
+                    "uuid": "7020551a-b405-43f6-b99e-3f4d22a25583"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C8",
+                    "pos": {
+                        "x": 165.0,
+                        "y": 21.5
+                    },
+                    "uuid": "58d436dc-9fc5-435e-9ba8-7f19fe7a7109"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C8 on F.Silkscreen",
+                    "pos": {
+                        "x": 163.4,
+                        "y": 19.4
+                    },
+                    "uuid": "b2ca669d-9d08-4d38-9710-10651ec04a22"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C8",
+                    "pos": {
+                        "x": 165.0,
+                        "y": 21.5
+                    },
+                    "uuid": "58d436dc-9fc5-435e-9ba8-7f19fe7a7109"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C19 on F.Silkscreen",
+                    "pos": {
+                        "x": 181.8,
+                        "y": 51.0
+                    },
+                    "uuid": "b78ef125-b980-4c6e-8049-74bbc16a146f"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C19",
+                    "pos": {
+                        "x": 184.0,
+                        "y": 52.5
+                    },
+                    "uuid": "63b1a42b-ae90-4c37-babf-6a931f07b5b1"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C19 on F.Silkscreen",
+                    "pos": {
+                        "x": 182.4,
+                        "y": 50.4
+                    },
+                    "uuid": "25977947-182b-45dc-bcd8-d2c70f34c0e7"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C19",
+                    "pos": {
+                        "x": 184.0,
+                        "y": 52.5
+                    },
+                    "uuid": "63b1a42b-ae90-4c37-babf-6a931f07b5b1"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C17 on F.Silkscreen",
+                    "pos": {
+                        "x": 143.8,
+                        "y": 51.0
+                    },
+                    "uuid": "411d47e3-43a5-42ef-a987-55c4e463966f"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C17",
+                    "pos": {
+                        "x": 146.0,
+                        "y": 52.5
+                    },
+                    "uuid": "833c6d30-db5c-4973-997e-d926e55da5b7"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C17 on F.Silkscreen",
+                    "pos": {
+                        "x": 144.4,
+                        "y": 50.4
+                    },
+                    "uuid": "20cf14aa-d777-4df7-afbf-9e0c352ff920"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C17",
+                    "pos": {
+                        "x": 146.0,
+                        "y": 52.5
+                    },
+                    "uuid": "833c6d30-db5c-4973-997e-d926e55da5b7"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C18 on F.Silkscreen",
+                    "pos": {
+                        "x": 162.8,
+                        "y": 51.0
+                    },
+                    "uuid": "7c50f15e-5bd4-479f-b04b-7efb56f74d69"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C18",
+                    "pos": {
+                        "x": 165.0,
+                        "y": 52.5
+                    },
+                    "uuid": "e2589b98-266e-4eeb-b042-926b9cb9300f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C18 on F.Silkscreen",
+                    "pos": {
+                        "x": 163.4,
+                        "y": 50.4
+                    },
+                    "uuid": "7f172734-89a8-4f5b-9e95-5af73430221e"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C18",
+                    "pos": {
+                        "x": 165.0,
+                        "y": 52.5
+                    },
+                    "uuid": "e2589b98-266e-4eeb-b042-926b9cb9300f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C10 on F.Silkscreen",
+                    "pos": {
+                        "x": 200.8,
+                        "y": 20.0
+                    },
+                    "uuid": "f92fd70f-1faa-4097-940e-470df5718eed"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C10",
+                    "pos": {
+                        "x": 203.0,
+                        "y": 21.5
+                    },
+                    "uuid": "8d3d8207-186c-47bb-b42c-eb5f100f2823"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C10 on F.Silkscreen",
+                    "pos": {
+                        "x": 201.4,
+                        "y": 19.4
+                    },
+                    "uuid": "82153209-b49e-401a-b92f-88b5d90a07f2"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C10",
+                    "pos": {
+                        "x": 203.0,
+                        "y": 21.5
+                    },
+                    "uuid": "8d3d8207-186c-47bb-b42c-eb5f100f2823"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C20 on F.Silkscreen",
+                    "pos": {
+                        "x": 200.8,
+                        "y": 51.0
+                    },
+                    "uuid": "9878e2a4-2c99-478c-b0d3-9e1a00838f82"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C20",
+                    "pos": {
+                        "x": 203.0,
+                        "y": 52.5
+                    },
+                    "uuid": "18fd0212-25f0-4292-9264-c92fc3ac787f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Segment of C20 on F.Silkscreen",
+                    "pos": {
+                        "x": 201.4,
+                        "y": 50.4
+                    },
+                    "uuid": "b3e85a0d-c159-46f1-8027-98db85c43ac8"
+                },
+                {
+                    "description": "PTH pad 1 [WELD_POS] of C20",
+                    "pos": {
+                        "x": 203.0,
+                        "y": 52.5
+                    },
+                    "uuid": "18fd0212-25f0-4292-9264-c92fc3ac787f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        }
+    ]
+}
